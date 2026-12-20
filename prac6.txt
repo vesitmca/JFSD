@@ -1,7 +1,21 @@
 ================================================================================
 PRACTICAL 6: SPRING AOP (STANDALONE SETUP - VERIFIED FROM YOUR FILES)
 ================================================================================
-
+1) Before and After Advice
+Create three classes: Deposit, Withdraw, and Beneficiary. Implement the methods payment() in the Deposit class, drawout() in the Withdraw class, and add Beneficiary() in the Beneficiary class. Create an aspect class named Verification containing the methods account Login() and account Logout().
+Using Before Advice and After Advice, ensure that account Login() executes before each of the three business methods and account Logout() executes after each business method.
+---------------------------------------------------------------------------------
+2. Use of Pointcuts
+Create three classes: Deposit, Withdraw, and Beneficiary, with the methods payment(), drawout(), and add Beneficiary(), respectively. Create an aspect class named Verification containing accountLogin() and account Logout() methods.
+Using Pointcuts with Before Advice and After Advice, define a pointcut that matches all three business methods. Ensure that accountLogin() executes before each matched method and account Logout() executes after its execution.
+---------------------------------------------------------------------------------
+3. After-Returning Advice
+Create a business class named Multiplier containing a method multiply(int a, int b) that returns the product of two integers. Create an aspect class named AdderAfter ReturnAspect.
+Using After-Returning Advice, execute an aspect method after multiply() returns successfully and display the returned product.
+---------------------------------------------------------------------------------
+4. After-Throwing Advice
+Create a class named Voter with the attributes name and age. Implement a method to verify voter eligibility and throw an exception if the voter's age is less than 18. Create an aspect class named IllegalVoter with a method that displays an appropriate message when the exception occurs.
+================================================================================
 --------------------------------------------------------------------------------
 STEP 1: CREATE THE STANDALONE MAVEN PROJECT IN ECLIPSE
 --------------------------------------------------------------------------------
