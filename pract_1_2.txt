@@ -1,0 +1,640 @@
+//STEPS to perform Practical 1 and Practical 2
+//1. Create Project:
+//File -> New -> Java Project 
+//2. Name it as practicalexam
+//3. In the project Right click on src, src -> package
+//Name the package as practicalexam
+//4. to create and copy paste below files
+//Right click on practicalexam -> New -> Class -> Name as per the public class as mentioned in your program 
+//e.g "public class ListQ1_ArrayListInteger" so name of Class will be "ListQ1_ArrayListInteger"
+
+//========================================PRACTICAL 1========================================
+//Q.1 Create an ArrayList of type Interger, add element into it traverse the arraylist and print the elements
+//********************HARD CODED VALUES********************
+
+package practicalexam;
+import java.util.ArrayList;
+import java.util.Iterator;
+public class ListQ1_ArrayListInteger {
+    public static void main(String[] args) {
+        ArrayList<Integer> list = new ArrayList<Integer>();
+        list.add(10);
+        list.add(20);
+        list.add(30);
+        list.add(40);
+        list.add(50);
+        System.out.println("Elements of ArrayList:");
+        Iterator<Integer> itr = list.iterator();
+        while (itr.hasNext()) {
+            System.out.println(itr.next());
+        }
+    }
+}
+
+//********************USER INPUT VALUES********************
+
+package practicalexam;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.Scanner;
+public class ListQ1_ArrayListInteger {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        ArrayList<Integer> list = new ArrayList<Integer>();
+        System.out.print("How many elements do you want to add? ");
+        int n = sc.nextInt();
+        for (int i = 0; i < n; i++) {
+            System.out.print("Enter element " + (i + 1) + ": ");
+            list.add(sc.nextInt());
+        }
+        System.out.println("Elements of ArrayList:");
+        Iterator<Integer> itr = list.iterator();
+        while (itr.hasNext()) {
+            System.out.println(itr.next());
+        }
+        sc.close();
+    }
+}
+
+// Q2. Create a LinkedList of type String add 5 elements and traverse the list and from both sides
+//********************HARD CODED VALUES********************
+
+package practicalexam;
+import java.util.LinkedList;
+import java.util.ListIterator;
+public class ListQ2_LinkedListString {
+    public static void main(String[] args) {
+        LinkedList<String> list = new LinkedList<String>();
+        list.add("Apple");
+        list.add("Banana");
+        list.add("Cherry");
+        list.add("Mango");
+        list.add("Orange");
+        ListIterator<String> litr = list.listIterator();
+        System.out.println("Traversing from the beginning (forward):");
+        while (litr.hasNext()) {
+            System.out.println(litr.next());
+        }
+        System.out.println("\nTraversing from the end (backward):");
+        while (litr.hasPrevious()) {
+            System.out.println(litr.previous());
+        }
+    }
+}
+
+//********************USER DEFINED VALUES********************
+
+package practicalexam;
+import java.util.LinkedList;
+import java.util.ListIterator;
+import java.util.Scanner;
+public class ListQ2_LinkedListString {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        LinkedList<String> list = new LinkedList<String>();
+        System.out.print("How many elements do you want to add? ");
+        int n = sc.nextInt();
+        sc.nextLine(); // consume leftover newline
+        for (int i = 0; i < n; i++) {
+            System.out.print("Enter element " + (i + 1) + ": ");
+            list.add(sc.nextLine());
+        }
+        ListIterator<String> litr = list.listIterator();
+        System.out.println("\nTraversing from the beginning (forward):");
+        while (litr.hasNext()) {
+            System.out.println(litr.next());
+        }
+        System.out.println("\nTraversing from the end (backward):");
+        while (litr.hasPrevious()) {
+            System.out.println(litr.previous());
+        }
+        sc.close();
+    }
+}
+
+// Q3. Create an employee class (id, name, salary) create an Arralist of type employee, add 5 employee, traverse the ArrayList and print the elements, Remove one element and print the list
+//********************HARD CODED VALUES********************
+
+package practicalexam;
+import java.util.ArrayList;
+import java.util.Iterator;
+class Employee {
+    int id;
+    String name;
+    double salary;
+    Employee(int id, String name, double salary) {
+        this.id = id;
+        this.name = name;
+        this.salary = salary;
+    }
+    public String toString() {
+        return id + "  " + name + "  " + salary;
+    }
+}
+public class ListQ3_EmployeeList {
+    public static void main(String[] args) {
+        ArrayList<Employee> list = new ArrayList<Employee>();
+        list.add(new Employee(1, "Amit", 30000));
+        list.add(new Employee(2, "Neha", 35000));
+        list.add(new Employee(3, "Ravi", 40000));
+        list.add(new Employee(4, "Sara", 45000));
+        list.add(new Employee(5, "John", 50000));
+        System.out.println("Employee list:");
+        Iterator<Employee> itr = list.iterator();
+        while (itr.hasNext()) {
+            System.out.println(itr.next());
+        }
+        list.remove(2);
+        System.out.println("\nEmployee list after removing one element:");
+        itr = list.iterator();
+        while (itr.hasNext()) {
+            System.out.println(itr.next());
+        }
+    }
+}
+
+//********************USER DEFINED VALUES********************
+
+package practicalexam;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.Scanner;
+class Employee {
+    int id;
+    String name;
+    double salary;
+    Employee(int id, String name, double salary) {
+        this.id = id;
+        this.name = name;
+        this.salary = salary;
+    }
+    public String toString() {
+        return id + "  " + name + "  " + salary;
+    }
+}
+public class ListQ3_EmployeeList {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        ArrayList<Employee> list = new ArrayList<Employee>();
+        System.out.print("How many employees do you want to add? ");
+        int n = sc.nextInt();
+        for (int i = 0; i < n; i++) {
+            System.out.println("\nEnter details for Employee " + (i + 1) + ":");
+            System.out.print("ID: ");
+            int id = sc.nextInt();
+            sc.nextLine(); // consume leftover newline
+            System.out.print("Name: ");
+            String name = sc.nextLine();
+            System.out.print("Salary: ");
+            double salary = sc.nextDouble();
+            list.add(new Employee(id, name, salary));
+        }
+        System.out.println("\nEmployee list:");
+        Iterator<Employee> itr = list.iterator();
+        while (itr.hasNext()) {
+            System.out.println(itr.next());
+        }
+        if (!list.isEmpty()) {
+            System.out.print("\nEnter Employee ID to remove: ");
+            int targetId = sc.nextInt();
+            boolean removed = false;
+            itr = list.iterator();
+            while (itr.hasNext()) {
+                Employee emp = itr.next();
+                if (emp.id == targetId) {
+                    itr.remove();
+                    System.out.println("Removed: " + emp);
+                    removed = true;
+                    break;
+                }
+            }
+            if (!removed) {
+                System.out.println("No employee found with ID " + targetId + ".");
+            }
+        }
+        System.out.println("\nEmployee list after removal:");
+        itr = list.iterator();
+        while (itr.hasNext()) {
+            System.out.println(itr.next());
+        }
+        sc.close();
+    }
+}
+
+
+// Q4. Write a Java program using Set interface containing list of items and perform the following operations: a. Add items in the set. b. Insert items of one set in to other set. c. Remove items from the set d. Search the specified item in the set.
+//********************HARD CODED VALUES********************
+
+package practicalexam;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Set;
+public class SetOperations {
+    public static void main(String[] args) {
+        Set<String> set1 = new HashSet<String>();
+        set1.add("Pen");
+        set1.add("Book");
+        set1.add("Pencil");
+        set1.add("Eraser");
+        set1.add("Book");  
+        System.out.println("Set1 items:");
+        Iterator<String> itr = set1.iterator();
+        while (itr.hasNext()) {
+            System.out.println(itr.next());
+        }
+        Set<String> set2 = new HashSet<String>();
+        set2.add("Ruler");
+        set2.add("Sharpener");
+        set1.addAll(set2);
+        System.out.println("\nSet1 after inserting items of Set2:");
+        itr = set1.iterator();
+        while (itr.hasNext()) {
+            System.out.println(itr.next());
+        }
+        set1.remove("Eraser");
+        System.out.println("\nSet1 after removing Eraser:");
+        itr = set1.iterator();
+        while (itr.hasNext()) {
+            System.out.println(itr.next());
+        }
+        String item = "Ruler";
+        if (set1.contains(item)) {
+            System.out.println("\n" + item + " is present in the set");
+        } else {
+            System.out.println("\n" + item + " is not present in the set");
+        }
+    }
+}
+
+//********************USER DEFINED VALUES********************
+
+package practicalexam;
+
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Scanner;
+import java.util.Set;
+
+public class SetOperations {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        // a. Add items in set1
+        Set<String> set1 = new HashSet<String>();
+        System.out.print("How many items do you want to add to Set1? ");
+        int n1 = sc.nextInt();
+        sc.nextLine(); // consume leftover newline
+
+        for (int i = 0; i < n1; i++) {
+            System.out.print("Enter Set1 item " + (i + 1) + ": ");
+            set1.add(sc.nextLine());
+        }
+
+        System.out.println("\nSet1 items (duplicates ignored):");
+        Iterator<String> itr = set1.iterator();
+        while (itr.hasNext()) {
+            System.out.println(itr.next());
+        }
+
+        // b. Insert items of set2 into set1
+        Set<String> set2 = new HashSet<String>();
+        System.out.print("\nHow many items do you want to add to Set2? ");
+        int n2 = sc.nextInt();
+        sc.nextLine();
+
+        for (int i = 0; i < n2; i++) {
+            System.out.print("Enter Set2 item " + (i + 1) + ": ");
+            set2.add(sc.nextLine());
+        }
+
+        set1.addAll(set2);
+        System.out.println("\nSet1 after inserting items of Set2:");
+        itr = set1.iterator();
+        while (itr.hasNext()) {
+            System.out.println(itr.next());
+        }
+
+        // c. Remove an item from set1
+        System.out.print("\nEnter item to remove from Set1: ");
+        String removeItem = sc.nextLine();
+        if (set1.remove(removeItem)) {
+            System.out.println(removeItem + " removed.");
+        } else {
+            System.out.println(removeItem + " was not found in Set1.");
+        }
+
+        System.out.println("\nSet1 after removal:");
+        itr = set1.iterator();
+        while (itr.hasNext()) {
+            System.out.println(itr.next());
+        }
+
+        // d. Search for specified items in set1 until user says no
+        String choice;
+        do {
+            System.out.print("\nEnter item to search in Set1: ");
+            String searchItem = sc.nextLine();
+            if (set1.contains(searchItem)) {
+                System.out.println(searchItem + " is present in the set.");
+            } else {
+                System.out.println(searchItem + " is not present in the set.");
+            }
+
+            System.out.print("Do you want to search another item? (yes/no): ");
+            choice = sc.nextLine().trim();
+        } while (choice.equalsIgnoreCase("yes"));
+
+        sc.close();
+    }
+}
+
+//Q.5 Create an ArrayList of type Interger, add element into it traverse the arraylist and print the elements
+//******************HARD CODED VALUES********************
+
+package practicalexam;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+class Customer {
+    Integer account_no;
+    String name;
+    Customer(Integer account_no, String name) {
+        this.account_no = account_no;
+        this.name = name;
+    }
+    public String toString() {
+        return account_no + "  " + name;
+    }
+}
+public class CustomerMap {
+    public static void main(String[] args) {
+        HashMap<Integer, Customer> map = new HashMap<Integer, Customer>();
+        map.put(101, new Customer(101, "Yug"));
+        map.put(102, new Customer(102, "Piyush"));
+        map.put(103, new Customer(103, "Raj"));
+        System.out.println("Customers in the map:");
+        Iterator<Map.Entry<Integer, Customer>> itr = map.entrySet().iterator();
+        while (itr.hasNext()) {
+            Map.Entry<Integer, Customer> entry = itr.next();
+            System.out.println(entry.getKey() + " -> " + entry.getValue());
+        }
+        if (map.containsKey(101)) {
+            System.out.println("\nAccount number 101 is present");
+            System.out.println("Value for 101 : " + map.get(101));
+        } else {
+            System.out.println("\nAccount number 101 is not present");
+        }
+    }
+}
+
+//********************USER INPUT VALUES********************
+package practicalexam;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Scanner;
+class Customer {
+    Integer account_no;
+    String name;
+    Customer(Integer account_no, String name) {
+        this.account_no = account_no;
+        this.name = name;
+    }
+    @Override
+    public String toString() {
+        return account_no + "  " + name;
+    }
+}
+public class CustomerMap {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        HashMap<Integer, Customer> map = new HashMap<Integer, Customer>();
+        System.out.print("Enter number of customers: ");
+        int n = sc.nextInt();
+        sc.nextLine(); // consume leftover newline
+        for (int i = 0; i < n; i++) {
+            System.out.println("\nCustomer " + (i + 1) + ":");
+            System.out.print("Enter account number: ");
+            Integer accountNo = sc.nextInt();
+            sc.nextLine(); // consume leftover newline
+            System.out.print("Enter customer name: ");
+            String name = sc.nextLine();
+            map.put(accountNo, new Customer(accountNo, name));
+        }
+        System.out.println("\nCustomers in the map:");
+        for (Map.Entry<Integer, Customer> entry : map.entrySet()) {
+            System.out.println(entry.getKey() + " -> " + entry.getValue());
+        }
+        System.out.print("\nEnter account number to search: ");
+        Integer searchAcc = sc.nextInt();
+        if (map.containsKey(searchAcc)) {
+            System.out.println("Account number " + searchAcc + " is present");
+            System.out.println("Value for " + searchAcc + " : " + map.get(searchAcc));
+        } else {
+            System.out.println("Account number " + searchAcc + " is not present");
+        }
+        sc.close();
+    }
+}
+
+
+//========================================PRACTICAL 2========================================
+
+// Q.1 Implement bounded types (extend super class) with generics Create a class shape with method Area() create circle and Square which extends Class Shape. Create a generic class Bounded Shape that extends shape. And implement the generics and use area function accordingly.
+//******************HARD CODED VALUES********************
+
+package practicalexam;
+class Shape {
+    double Area() {
+        return 0;
+    }
+}
+class Circle extends Shape {
+    double radius;
+
+    Circle(double radius) {
+        this.radius = radius;
+    }
+    double Area() {
+        return Math.PI * radius * radius;
+    }
+}
+class Square extends Shape {
+    double side;
+    Square(double side) {
+        this.side = side;
+    }
+    double Area() {
+        return side * side;
+    }
+}
+class BoundedShape<T extends Shape> {
+    T shape;
+    BoundedShape(T shape) {
+        this.shape = shape;
+    }
+    void showArea() {
+        System.out.println("Area = " + shape.Area());
+    }
+}
+public class BoundedShapeClass {
+    public static void main(String[] args) {
+        BoundedShape<Circle> b1 = new BoundedShape<Circle>(new Circle(5));
+        BoundedShape<Square> b2 = new BoundedShape<Square>(new Square(4));
+        System.out.print("Circle: ");
+        b1.showArea();
+        System.out.print("Square: ");
+        b2.showArea();
+    }
+}
+
+
+******************USER DEFINED VALUES********************
+
+package practicalexam;
+import java.util.Scanner;
+class Shape {
+    double Area() {
+        return 0;
+    }
+}
+class Circle extends Shape {
+    double radius;
+    Circle(double radius) {
+        this.radius = radius;
+    }
+    double Area() {
+        return Math.PI * radius * radius;
+    }
+}
+class Square extends Shape {
+    double side;
+    Square(double side) {
+        this.side = side;
+    }
+    double Area() {
+        return side * side;
+    }
+}
+class BoundedShape<T extends Shape> {
+    T shape;
+    BoundedShape(T shape) {
+        this.shape = shape;
+    }
+    void showArea() {
+        System.out.println("Area = " + shape.Area());
+    }
+}
+public class BoundedShapeClass {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter radius of Circle: ");
+        double radius = sc.nextDouble();
+        BoundedShape<Circle> b1 = new BoundedShape<Circle>(new Circle(radius));
+        System.out.print("Enter side of Square: ");
+        double side = sc.nextDouble();
+        BoundedShape<Square> b2 = new BoundedShape<Square>(new Square(side));
+        System.out.print("Circle: ");
+        b1.showArea();
+        System.out.print("Square: ");
+        b2.showArea();
+        sc.close();
+    }
+}
+
+
+// Q.2 Implement bounded types (implements an interface) with generics. Create an Interface shape with method Area() create Circle and Square which implements Class Shape. Create a generic class Bounded Shape that extends shape. And implement the generics and use area function accordingly
+******************HARD CODED VALUES********************
+package practicalexam;
+interface Shape {
+    double Area();
+}
+class Circle implements Shape {
+    double radius;
+    Circle(double radius) {
+        this.radius = radius;
+    }
+    public double Area() {
+        return Math.PI * radius * radius;
+    }
+}
+class Square implements Shape {
+    double side;
+    Square(double side) {
+        this.side = side;
+    }
+    public double Area() {
+        return side * side;
+    }
+}
+class BoundedShape<T extends Shape> {
+    T shape;
+    BoundedShape(T shape) {
+        this.shape = shape;
+    }
+    void showArea() {
+        System.out.println("Area = " + shape.Area());
+    }
+}
+public class BoundedShapeInterface {
+    public static void main(String[] args) {
+        BoundedShape<Circle> b1 = new BoundedShape<Circle>(new Circle(5));
+        BoundedShape<Square> b2 = new BoundedShape<Square>(new Square(4));
+        System.out.print("Circle: ");
+        b1.showArea();
+        System.out.print("Square: ");
+        b2.showArea();
+    }
+}
+
+//********************USER DEFINED VALUES********************
+
+package practicalexam;
+import java.util.Scanner;
+interface Shape {
+    double Area();
+}
+class Circle implements Shape {
+    double radius;
+    Circle(double radius) {
+        this.radius = radius;
+    }
+    public double Area() {
+        return Math.PI * radius * radius;
+    }
+}
+class Square implements Shape {
+    double side;
+    Square(double side) {
+        this.side = side;
+    }
+    public double Area() {
+        return side * side;
+    }
+}
+class BoundedShape<T extends Shape> {
+    T shape;
+    BoundedShape(T shape) {
+        this.shape = shape;
+    }
+    void showArea() {
+        System.out.println("Area = " + shape.Area());
+    }
+}
+public class BoundedShapeInterface {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter radius of Circle: ");
+        double radius = sc.nextDouble();
+        BoundedShape<Circle> b1 = new BoundedShape<Circle>(new Circle(radius));
+        System.out.print("Enter side of Square: ");
+        double side = sc.nextDouble();
+        BoundedShape<Square> b2 = new BoundedShape<Square>(new Square(side));
+        System.out.print("Circle: ");
+        b1.showArea();
+        System.out.print("Square: ");
+        b2.showArea();
+        sc.close();
+    }
+}
+
+

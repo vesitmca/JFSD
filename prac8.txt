@@ -1,0 +1,417 @@
+================================================================================
+PRACTICAL 8: SPRING JDBC - ROWMAPPER & RESULTSETEXTRACTOR (BOOK RECORDS)
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1: CREATE THE MYSQL TABLE & SAMPLE DATA
+--------------------------------------------------------------------------------
+1. Make sure MySQL Server is running and note your root password.
+2. Open MySQL Command Line Client, log in, and run the SQL from book_schema.sql
+   (uses database springjdbc_db, creates the book table, inserts 5 books, and
+   displays them).
+
+CREATE DATABASE IF NOT EXISTS springjdbc_db;
+USE springjdbc_db;
+
+CREATE TABLE IF NOT EXISTS book (
+    book_id INT PRIMARY KEY,
+    title VARCHAR(150) NOT NULL,
+    author VARCHAR(120) NOT NULL,
+    price DOUBLE NOT NULL
+);
+
+INSERT IGNORE INTO book (book_id, title, author, price) VALUES
+    (101, 'Java Programming', 'Herbert Schildt', 899.00),
+    (102, 'Effective Java', 'Joshua Bloch', 650.00),
+    (103, 'Spring in Action', 'Craig Walls', 749.00),
+    (104, 'Head First Java', 'Kathy Sierra', 550.00),
+    (105, 'Java Collections', 'Herbert Schildt', 599.00);
+
+SELECT * FROM book;
+
+--------------------------------------------------------------------------------
+STEP 2: CREATE / OPEN THE STANDALONE MAVEN PROJECT IN ECLIPSE
+--------------------------------------------------------------------------------
+1. Switch to Java perspective: Window -> Perspective -> Open Perspective -> Java.
+2. Go to File -> New -> Maven Project.
+3. Check "Create a simple project (skip archetype selection)" -> Click Next.
+4. Enter:
+   - Group Id: com.vesit
+   - Artifact Id: book
+   - Packaging: jar
+   - Leave Parent Project blank
+5. Click Finish.
+
+--------------------------------------------------------------------------------
+STEP 3: CREATE ALL FILES & PASTE THEIR CODE
+--------------------------------------------------------------------------------
+
+FILE 1: pom.xml
+Location: practical8-spring-jdbc-book/pom.xml (use the pom.xml tab at bottom)
+--------------------------------------------------------------------------------
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.vesit</groupId>
+    <artifactId>book</artifactId>
+    <version>1.0-SNAPSHOT</version>
+
+    <properties>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <spring.version>6.1.14</spring.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-context</artifactId>
+            <version>${spring.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-jdbc</artifactId>
+            <version>${spring.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>8.4.0</version>
+        </dependency>
+    </dependencies>
+</project>
+
+
+
+FILE 2: book_schema.sql
+Location: practical8-spring-jdbc-book/book_schema.sql (run in MySQL client)
+--------------------------------------------------------------------------------
+CREATE DATABASE IF NOT EXISTS springjdbc_db;
+USE springjdbc_db;
+
+CREATE TABLE IF NOT EXISTS book (
+    book_id INT PRIMARY KEY,
+    title VARCHAR(150) NOT NULL,
+    author VARCHAR(120) NOT NULL,
+    price DOUBLE NOT NULL
+);
+
+INSERT IGNORE INTO book (book_id, title, author, price) VALUES
+    (101, 'Java Programming', 'Herbert Schildt', 899.00),
+    (102, 'Effective Java', 'Joshua Bloch', 650.00),
+    (103, 'Spring in Action', 'Craig Walls', 749.00),
+    (104, 'Head First Java', 'Kathy Sierra', 550.00),
+    (105, 'Java Collections', 'Herbert Schildt', 599.00);
+
+SELECT * FROM book;
+
+
+FILE 3: jdbc.properties
+Location: src/main/resources/jdbc.properties (Right-click -> New -> File)
+--------------------------------------------------------------------------------
+db.driver=com.mysql.cj.jdbc.Driver
+db.url=jdbc:mysql://localhost:3306/springjdbc_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+db.username=root
+db.password=YOUR_MYSQL_PASSWORD
+
+
+FILE 4: bookContext.xml
+Location: src/main/resources/bookContext.xml (Right-click -> New -> File)
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+           https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/context
+           https://www.springframework.org/schema/context/spring-context.xsd">
+
+    <!-- Reads the connection details from the same jdbc.properties used in Practical 7 -->
+    <context:property-placeholder location="classpath:jdbc.properties"/>
+
+    <!-- Step 1: Configure DataSource -->
+    <bean id="dataSource" class="org.springframework.jdbc.datasource.DriverManagerDataSource">
+        <property name="driverClassName" value="${db.driver}"/>
+        <property name="url" value="${db.url}"/>
+        <property name="username" value="${db.username}"/>
+        <property name="password" value="${db.password}"/>
+    </bean>
+
+    <!-- Step 2: Configure JdbcTemplate -->
+    <bean id="jdbcTemplate" class="org.springframework.jdbc.core.JdbcTemplate">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+
+    <!-- Step 3: Configure the DAO bean with JdbcTemplate injected -->
+    <bean id="bookDAO" class="springbook.BookDAOImpl">
+        <property name="jdbcTemplate" ref="jdbcTemplate"/>
+    </bean>
+
+</beans>
+
+
+PACKAGE: springbook
+Location: src/main/java -> Right-click -> New -> Package -> name it "springbook"
+Create all 7 Java classes inside the springbook package:
+--------------------------------------------------------------------------------
+
+FILE 5: Book.java
+Location: src/main/java/springbook/Book.java
+--------------------------------------------------------------------------------
+package springbook;
+
+public class Book {
+    private int id;
+    private String title;
+    private String author;
+    private double price;
+
+    public Book() {}
+
+    public Book(int id, String title, String author, double price) {
+        this.id = id;
+        this.title = title;
+        this.author = author;
+        this.price = price;
+    }
+
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
+
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
+
+    public String getAuthor() { return author; }
+    public void setAuthor(String author) { this.author = author; }
+
+    public double getPrice() { return price; }
+    public void setPrice(double price) { this.price = price; }
+
+    @Override
+    public String toString() {
+        return String.format("Book [ID=%d, Title=%s, Author=%s, Price=%.2f]", id, title, author, price);
+    }
+}
+
+FILE 6: BookRowMapper.java
+Location: src/main/java/springbook/BookRowMapper.java
+--------------------------------------------------------------------------------
+package springbook;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import org.springframework.jdbc.core.RowMapper;
+
+public class BookRowMapper implements RowMapper<Book> {
+    @Override
+    public Book mapRow(ResultSet rs, int rowNum) throws SQLException {
+        return new Book(
+            rs.getInt("book_id"),
+            rs.getString("title"),
+            rs.getString("author"),
+            rs.getDouble("price")
+        );
+    }
+}
+
+FILE 7: BookResultSetExtractor.java
+Location: src/main/java/springbook/BookResultSetExtractor.java
+--------------------------------------------------------------------------------
+package springbook;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.ResultSetExtractor;
+
+public class BookResultSetExtractor implements ResultSetExtractor<List<Book>> {
+    @Override
+    public List<Book> extractData(ResultSet rs) throws SQLException, DataAccessException {
+        List<Book> books = new ArrayList<>();
+        while (rs.next()) {
+            books.add(new Book(
+                rs.getInt("book_id"),
+                rs.getString("title"),
+                rs.getString("author"),
+                rs.getDouble("price")
+            ));
+        }
+        return books;
+    }
+}
+
+
+FILE 8: AuthorBooksExtractor.java
+Location: src/main/java/springbook/AuthorBooksExtractor.java
+--------------------------------------------------------------------------------
+package springbook;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.ResultSetExtractor;
+
+// A ResultSetExtractor can return any object built from the whole ResultSet.
+// Here it returns ONE Map (author -> titles) instead of one object per row.
+public class AuthorBooksExtractor implements ResultSetExtractor<Map<String, List<String>>> {
+
+    @Override
+    public Map<String, List<String>> extractData(ResultSet rs) throws SQLException, DataAccessException {
+        Map<String, List<String>> map = new LinkedHashMap<String, List<String>>();
+
+        while (rs.next()) {
+            String author = rs.getString("author");
+            List<String> titles = map.get(author);
+            if (titles == null) {
+                titles = new ArrayList<String>();
+                map.put(author, titles);
+            }
+            titles.add(rs.getString("title"));
+        }
+        return map;
+    }
+}
+
+
+FILE 9: BookDAO.java
+Location: src/main/java/springbook/BookDAO.java
+--------------------------------------------------------------------------------
+package springbook;
+
+import java.util.List;
+import java.util.Map;
+
+public interface BookDAO {
+    List<Book> getBooksUsingRowMapper();
+    List<Book> getBooksUsingExtractor();
+    Map<String, List<String>> getTitlesGroupedByAuthor();
+}
+
+FILE 10: BookDAOImpl.java
+Location: src/main/java/springbook/BookDAOImpl.java
+--------------------------------------------------------------------------------
+package springbook;
+
+import java.util.List;
+import java.util.Map;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.ResultSetExtractor;
+
+public class BookDAOImpl implements BookDAO {
+    private JdbcTemplate jdbcTemplate;
+
+    public void setJdbcTemplate(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    @Override
+    public List<Book> getBooksUsingRowMapper() {
+    	String sql = "SELECT book_id, title, author, price FROM book ORDER BY book_id";
+        return jdbcTemplate.query(sql, new BookRowMapper());
+    }
+
+    @Override
+    public List<Book> getBooksUsingExtractor() {
+    	String sql = "SELECT book_id, title, author, price FROM book ORDER BY book_id";
+        return jdbcTemplate.query(sql, new BookResultSetExtractor());
+    }
+
+    @Override
+    public Map<String, List<String>> getTitlesGroupedByAuthor() {
+        String sql = "SELECT author, title FROM book ORDER BY author, title";
+        Map<String, List<String>> result = jdbcTemplate.query(sql, new AuthorBooksExtractor());
+        return result;
+    }
+}
+
+FILE 11: MainBookApp.java
+Location: src/main/java/springbook/MainBookApp.java
+--------------------------------------------------------------------------------
+package springbook;
+
+
+import java.util.List;
+import java.util.Map;
+import org.springframework.context.support.ClassPathXmlApplicationContext;
+
+public class MainBookApp {
+    public static void main(String[] args) {
+        ClassPathXmlApplicationContext ctx = new ClassPathXmlApplicationContext("bookContext.xml");
+        BookDAO dao = ctx.getBean("bookDAO", BookDAO.class);
+
+        List<Book> rowMappedBooks = dao.getBooksUsingRowMapper();
+        List<Book> extractedBooks = dao.getBooksUsingExtractor();
+        Map<String, List<String>> groupedByAuthor = dao.getTitlesGroupedByAuthor();
+
+        System.out.println("===== Book details using RowMapper =====");
+        rowMappedBooks.forEach(System.out::println);
+
+        System.out.println("\n===== Book details using ResultSetExtractor =====");
+        extractedBooks.forEach(System.out::println);
+
+        System.out.println("\nRecords retrieved by RowMapper          : " + rowMappedBooks.size());
+        System.out.println("Records retrieved by ResultSetExtractor : " + extractedBooks.size());
+
+        System.out.println("\n===== ResultSetExtractor returning a Map (titles grouped by author) =====");
+        groupedByAuthor.forEach((author, titles) -> System.out.println(author + " -> " + titles));
+
+        ctx.close();
+    }
+}
+--------------------------------------------------------------------------------
+STEP 4: SYNC MAVEN & RUN
+--------------------------------------------------------------------------------
+1. Right-click practical8-spring-jdbc-book -> Maven -> Update Project...
+2. Check "Force Update of Snapshots/Releases" -> Click OK.
+3. Wait for the bottom-right progress bar to finish.
+4. Open MainBookApp.java -> Press Ctrl+F11 (Run As -> Java Application).
+
+--------------------------------------------------------------------------------
+STEP 5: INPUTS & EXPECTED OUTPUTS (NO USER INPUT REQUIRED)
+--------------------------------------------------------------------------------
+Input: None (MainBookApp.java reads directly from MySQL and asks for no Console input).
+
+Expected Console output (after Spring INFO logs):
+===== Book details using RowMapper =====
+Book [ID=101, Title=Java Programming, Author=Herbert Schildt, Price=899.00]
+Book [ID=102, Title=Effective Java, Author=Joshua Bloch, Price=650.00]
+Book [ID=103, Title=Spring in Action, Author=Craig Walls, Price=749.00]
+Book [ID=104, Title=Head First Java, Author=Kathy Sierra, Price=550.00]
+Book [ID=105, Title=Java Collections, Author=Herbert Schildt, Price=599.00]
+
+===== Book details using ResultSetExtractor =====
+Book [ID=101, Title=Java Programming, Author=Herbert Schildt, Price=899.00]
+Book [ID=102, Title=Effective Java, Author=Joshua Bloch, Price=650.00]
+Book [ID=103, Title=Spring in Action, Author=Craig Walls, Price=749.00]
+Book [ID=104, Title=Head First Java, Author=Kathy Sierra, Price=550.00]
+Book [ID=105, Title=Java Collections, Author=Herbert Schildt, Price=599.00]
+
+Records retrieved by RowMapper          : 5
+Records retrieved by ResultSetExtractor : 5
+
+===== ResultSetExtractor returning a Map (titles grouped by author) =====
+Craig Walls -> [Spring in Action]
+Herbert Schildt -> [Java Programming, Java Collections]
+Joshua Bloch -> [Effective Java]
+Kathy Sierra -> [Head First Java]
+
+--------------------------------------------------------------------------------
+STEP 6: DATABASE VERIFICATION & EDGE CASES
+--------------------------------------------------------------------------------
+- MySQL Command Line Client check:
+    USE springjdbc_db;
+    SELECT * FROM book;
+  Expected: 5 rows (IDs 101 to 105).
+- Empty table check: Both counts print 0, and the Map section prints nothing.
+- Missing table / wrong password: Fails at startup with SQL/BeanInitializationException.
+================================================================================

@@ -1,0 +1,359 @@
+================================================================================
+PRACTICAL 7: SPRING JDBC - EMPLOYEE CRUD (COMPLETE STANDALONE SETUP)
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1: CREATE THE MYSQL DATABASE & TABLE
+--------------------------------------------------------------------------------
+1. Make sure MySQL Server is running and note your root password.
+2. Open MySQL Command Line Client, log in, and run:
+ mysql -u root -p
+   CREATE DATABASE IF NOT EXISTS springjdbc_db;
+   USE springjdbc_db;
+3. Run the SQL from schema.sql (shown below) in that same client.
+
+--------------------------------------------------------------------------------
+STEP 2: CREATE THE STANDALONE MAVEN PROJECT IN ECLIPSE
+--------------------------------------------------------------------------------
+1. Switch to Java perspective: Window -> Perspective -> Open Perspective -> Java.
+2. Go to File -> New -> Maven Project.
+3. Check "Create a simple project (skip archetype selection)" -> Click Next.
+4. Enter:
+   - Group Id: com.vesit
+   - Artifact Id: employee
+   - Packaging: jar
+   - Leave Parent Project blank
+5. Click Finish.
+
+--------------------------------------------------------------------------------
+STEP 3: CREATE ALL FILES & PASTE THEIR CODE
+--------------------------------------------------------------------------------
+
+FILE 1: pom.xml
+Location: employee/pom.xml (use the pom.xml tab at bottom)
+--------------------------------------------------------------------------------
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/maven-v4_0_0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.vesit</groupId>
+    <artifactId>employee</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <name>employee</name>
+
+    <properties>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <spring.version>6.1.14</spring.version>
+    </properties>
+
+    <dependencies>
+        <!-- Spring Context & Core -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-context</artifactId>
+            <version>${spring.version}</version>
+        </dependency>
+
+        <!-- Spring JDBC (includes JdbcTemplate and DataSource support) -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-jdbc</artifactId>
+            <version>${spring.version}</version>
+        </dependency>
+
+        <!-- MySQL Connector/J (Type 4 Driver) -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>8.4.0</version>
+        </dependency>
+    </dependencies>
+</project>
+
+
+FILE 2: schema.sql
+Location: practical7-spring-jdbc-employee/schema.sql (run this inside MySQL Command Line Client)
+--------------------------------------------------------------------------------
+CREATE DATABASE IF NOT EXISTS springjdbc_db;
+USE springjdbc_db;
+
+CREATE TABLE IF NOT EXISTS employee (
+    id INT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    salary DOUBLE NOT NULL
+);
+
+
+FILE 3: jdbc.properties
+Location: src/main/resources/jdbc.properties (Right-click src/main/resources -> New -> File)
+--------------------------------------------------------------------------------
+db.driver=com.mysql.cj.jdbc.Driver
+db.url=jdbc:mysql://localhost:3306/springjdbc_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+db.username=root
+db.password=YOUR_MYSQL_PASSWORD
+
+
+FILE 4: applicationContext.xml
+Location: src/main/resources/spring-jdbc.xml (Right-click src/main/resources -> New -> File)
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+           https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/context
+           https://www.springframework.org/schema/context/spring-context.xsd">
+
+    <context:property-placeholder location="classpath:jdbc.properties"/>
+
+    <!-- Step 1: Configure DataSource -->
+    <bean id="dataSource" class="org.springframework.jdbc.datasource.DriverManagerDataSource">
+        <property name="driverClassName" value="${db.driver}"/>
+        <property name="url" value="${db.url}"/>
+        <property name="username" value="${db.username}"/>
+        <property name="password" value="${db.password}"/>
+    </bean>
+
+    <!-- Step 2: Configure JdbcTemplate -->
+    <bean id="jdbcTemplate" class="org.springframework.jdbc.core.JdbcTemplate">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+
+    <!-- Step 3: Configure Custom DAO Bean with JdbcTemplate injected -->
+    <bean id="employeeDAO" class="springjdbc.EmployeeDAOImpl">
+        <property name="jdbcTemplate" ref="jdbcTemplate"/>
+    </bean>
+
+</beans>
+
+
+PACKAGE: springjdbc
+Location: src/main/java -> Right-click -> New -> Package -> name it "springjdbc"
+Create all 5 Java classes inside the springjdbc package:
+--------------------------------------------------------------------------------
+
+FILE 5: Employee.java
+Location: src/main/java/springjdbc/Employee.java
+--------------------------------------------------------------------------------
+package springjdbc;
+
+public class Employee {
+    private int id;
+    private String name;
+    private double salary;
+
+    public Employee() {}
+
+    public Employee(int id, String name, double salary) {
+        this.id = id;
+        this.name = name;
+        this.salary = salary;
+    }
+
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+
+    public double getSalary() { return salary; }
+    public void setSalary(double salary) { this.salary = salary; }
+
+    @Override
+    public String toString() {
+        return "Employee [id=" + id + ", name=" + name + ", salary=" + salary + "]";
+    }
+}
+
+
+FILE 6: EmployeeRowMapper.java
+Location: src/main/java/springjdbc/EmployeeRowMapper.java
+--------------------------------------------------------------------------------
+package springjdbc;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import org.springframework.jdbc.core.RowMapper;
+
+public class EmployeeRowMapper implements RowMapper<Employee> {
+    @Override
+    public Employee mapRow(ResultSet rs, int rowNum) throws SQLException {
+        Employee emp = new Employee();
+        emp.setId(rs.getInt("id"));
+        emp.setName(rs.getString("name"));
+        emp.setSalary(rs.getDouble("salary"));
+        return emp;
+    }
+}
+
+
+FILE 7: EmployeeDAO.java
+Location: src/main/java/springjdbc/EmployeeDAO.java
+--------------------------------------------------------------------------------
+package springjdbc;
+
+import java.util.List;
+
+public interface EmployeeDAO {
+    int insert(Employee emp);
+    int update(Employee emp);
+    int delete(int id);
+    List<Employee> getAll();
+}
+
+
+FILE 8: EmployeeDAOImpl.java
+Location: src/main/java/springjdbc/EmployeeDAOImpl.java
+--------------------------------------------------------------------------------
+package springjdbc;
+
+import java.util.List;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+public class EmployeeDAOImpl implements EmployeeDAO {
+    private JdbcTemplate jdbcTemplate;
+
+    public void setJdbcTemplate(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    @Override
+    public int insert(Employee emp) {
+        String sql = "INSERT INTO employee (id, name, salary) VALUES (?, ?, ?)";
+        return jdbcTemplate.update(sql, emp.getId(), emp.getName(), emp.getSalary());
+    }
+
+    @Override
+    public int update(Employee emp) {
+        String sql = "UPDATE employee SET name = ?, salary = ? WHERE id = ?";
+        return jdbcTemplate.update(sql, emp.getName(), emp.getSalary(), emp.getId());
+    }
+
+    @Override
+    public int delete(int id) {
+        String sql = "DELETE FROM employee WHERE id = ?";
+        return jdbcTemplate.update(sql, id);
+    }
+
+    @Override
+    public List<Employee> getAll() {
+        String sql = "SELECT id, name, salary FROM employee";
+        return jdbcTemplate.query(sql, new EmployeeRowMapper());
+    }
+}
+
+
+FILE 9: MainApp.java
+Location: src/main/java/springjdbc/MainApp.java
+--------------------------------------------------------------------------------
+package springjdbc;
+
+import java.util.List;
+import java.util.Scanner;
+import org.springframework.context.support.ClassPathXmlApplicationContext;
+
+public class MainApp {
+    public static void main(String[] args) {
+        ClassPathXmlApplicationContext ctx = new ClassPathXmlApplicationContext("spring-jdbc.xml");
+        EmployeeDAO dao = ctx.getBean("employeeDAO", EmployeeDAO.class);
+        Scanner sc = new Scanner(System.in);
+
+        while (true) {
+            System.out.println("\n1.Insert  2.Update  3.Delete  4.Display  0.Exit");
+            System.out.print("Choice: ");
+            int ch = sc.nextInt();
+            if (ch == 0) break;
+
+            switch (ch) {
+                case 1 -> {
+                    System.out.print("ID Name Salary: ");
+                    int rows = dao.insert(new Employee(sc.nextInt(), sc.next(), sc.nextDouble()));
+                    System.out.println(rows + " row inserted.");
+                }
+                case 2 -> {
+                    System.out.print("ID NewName NewSalary: ");
+                    int rows = dao.update(new Employee(sc.nextInt(), sc.next(), sc.nextDouble()));
+                    System.out.println(rows + " row updated.");
+                }
+                case 3 -> {
+                    System.out.print("ID to delete: ");
+                    int rows = dao.delete(sc.nextInt());
+                    System.out.println(rows + " row deleted.");
+                }
+                case 4 -> {
+                    List<Employee> list = dao.getAll();
+                    list.forEach(System.out::println);
+                }
+                default -> System.out.println("Invalid choice.");
+            }
+        }
+
+        sc.close();
+        ctx.close();
+    }
+}
+
+--------------------------------------------------------------------------------
+STEP 4: SYNC MAVEN & RUN
+--------------------------------------------------------------------------------
+1. Right-click employee -> Maven -> Update Project...
+2. Check "Force Update of Snapshots/Releases" -> Click OK.
+3. Wait for the bottom-right progress bar to finish.
+4. Open MainApp.java -> Press Ctrl+F11 (Run As -> Java Application).
+
+--------------------------------------------------------------------------------
+STEP 5: TEST INPUTS & EXPECTED OUTPUTS (ECLIPSE CONSOLE)
+--------------------------------------------------------------------------------
+Click inside the Console tab and type these in order:
+
+1. Insert Employee 1:
+   Input:  1  (Enter)
+           101 Amit 30000  (Enter)
+   Output: 1 row inserted.
+
+2. Insert Employee 2:
+   Input:  1  (Enter)
+           102 Neha 45000  (Enter)
+   Output: 1 row inserted.
+
+3. Display All:
+   Input:  4  (Enter)
+   Output: Employee [id=101, name=Amit, salary=30000.0]
+           Employee [id=102, name=Neha, salary=45000.0]
+
+4. Update Employee 1:
+   Input:  2  (Enter)
+           101 Amit 35000  (Enter)
+   Output: 1 row updated.
+
+5. Delete Employee 2:
+   Input:  3  (Enter)
+           102  (Enter)
+   Output: 1 row deleted.
+
+6. Display All (Final Check):
+   Input:  4  (Enter)
+   Output: Employee [id=101, name=Amit, salary=35000.0]
+
+7. Exit:
+   Input:  0  (Enter)
+   Output: Menu loop exits and Spring context closes cleanly.
+
+--------------------------------------------------------------------------------
+STEP 6: VERIFICATION WITH NO USER INPUT & EDGE CASES
+--------------------------------------------------------------------------------
+- Option 4 alone (pre-populated rows): Prints all rows via EmployeeRowMapper, or prints nothing if empty.
+- MySQL Command Line Client check:
+    USE springjdbc_db;
+    SELECT * FROM employee;
+  Expected: Table showing 101 | Amit | 35000 after the test sequence above.
+- Duplicate ID on Insert (1): Throws Spring DuplicateKeyException / SQL primary-key error.
+- Missing ID on Update (2) or Delete (3): Prints "0 row updated." or "0 row deleted.".
+- Wrong DB password in jdbc.properties: Fails on startup with authentication/connection error.
+================================================================================
