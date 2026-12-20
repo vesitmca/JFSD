@@ -1,7 +1,8 @@
 ================================================================================
 PRACTICAL 7: SPRING JDBC - EMPLOYEE CRUD (COMPLETE STANDALONE SETUP)
 ================================================================================
-
+Program based on Spring JDBC, Develop a Java application using Spring JDBC to perform CRUD operations (Insert, Update, Delete and Display) on an Employee database. Use JdbcTemplate to connect to the database and execute SQL queries.
+================================================================================
 --------------------------------------------------------------------------------
 STEP 1: CREATE THE MYSQL DATABASE & TABLE
 --------------------------------------------------------------------------------
