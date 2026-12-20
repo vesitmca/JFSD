@@ -1,0 +1,638 @@
+================================================================================
+PRACTICAL 4: SPRING DEPENDENCY INJECTION (STANDALONE SETUP)
+3 QUESTIONS:
+  - QUESTION A: Constructor Injection (Employee & Department)
+  - QUESTION B: Setter Injection (Book & Library)
+  - QUESTION C: Spring DI with JSP (Student & Course on Tomcat 11)
+================================================================================
+
+================================================================================
+QUESTION A: CONSTRUCTOR INJECTION (Employee & Department)
+================================================================================
+Problem Statement:
+Write a Spring application to demonstrate Constructor Injection using a Has-A
+relationship. Create a Department class (deptId, deptName, location) and an
+Employee class (empId, empName, department) where the Department object is
+injected into Employee through its constructor using XML configuration.
+Display the Employee and Department details.
+
+--------------------------------------------------------------------------------
+STEP 1: CREATE THE STANDALONE MAVEN PROJECT IN ECLIPSE
+--------------------------------------------------------------------------------
+1. Switch to Java perspective: Window -> Perspective -> Open Perspective -> Java.
+2. Go to File -> New -> Maven Project.
+3. Check "Create a simple project (skip archetype selection)" -> Click Next.
+4. Enter:
+   - Group Id: com.mca
+   - Artifact Id: assignment4spring
+   - Packaging: jar
+   - Leave Parent Project blank
+5. Click Finish.
+
+--------------------------------------------------------------------------------
+STEP 2: CREATE ALL FILES & PASTE THEIR CODE (UNCHANGED FROM YOUR FILES)
+--------------------------------------------------------------------------------
+
+FILE 1: pom.xml
+Location: assignment4spring/pom.xml (use the pom.xml tab at bottom)
+--------------------------------------------------------------------------------
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.mca</groupId>
+  <artifactId>assignment4spring</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-context</artifactId>
+      <version>7.0.0</version>
+    </dependency>
+  </dependencies>
+</project>
+
+FILE 2: constructorInjection.xml
+Location: src/main/resources/constructorInjection.xml
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+       http://www.springframework.org/schema/beans/spring-beans.xsd">
+
+    <!-- Department bean -->
+    <bean id="department" class="constructorinjection.Department">
+        <constructor-arg index="0" value="101"/>
+        <constructor-arg index="1" value="Computer Science"/>
+        <constructor-arg index="2" value="Mumbai"/>
+    </bean>
+
+    <!-- Employee bean: Department is injected through the constructor -->
+    <bean id="employee" class="constructorinjection.Employee">
+        <constructor-arg index="0" value="1"/>
+        <constructor-arg index="1" value="Vanshi"/>
+        <constructor-arg index="2" ref="department"/>
+    </bean>
+
+</beans>
+
+PACKAGE: constructorinjection
+Location: src/main/java -> Right-click -> New -> Package -> constructorinjection
+--------------------------------------------------------------------------------
+
+FILE 3: Department.java
+Location: src/main/java/constructorinjection/Department.java
+--------------------------------------------------------------------------------
+package constructorinjection;
+
+public class Department {
+    private int deptId;
+    private String deptName;
+    private String location;
+
+    // Constructor used by Spring to create the Department bean
+    public Department(int deptId, String deptName, String location) {
+        this.deptId = deptId;
+        this.deptName = deptName;
+        this.location = location;
+    }
+
+    public int getDeptId() {
+        return deptId;
+    }
+
+    public String getDeptName() {
+        return deptName;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+}
+
+FILE 4: Employee.java
+Location: src/main/java/constructorinjection/Employee.java
+--------------------------------------------------------------------------------
+package constructorinjection;
+
+public class Employee {
+    private int empId;
+    private String empName;
+    private Department department;   // Has-A relationship
+
+    // Constructor injection: Spring passes the Department object here
+    public Employee(int empId, String empName, Department department) {
+        this.empId = empId;
+        this.empName = empName;
+        this.department = department;
+    }
+
+    public void display() {
+        System.out.println("Employee Details");
+        System.out.println("Employee ID      : " + empId);
+        System.out.println("Employee Name    : " + empName);
+        System.out.println("Department Details");
+        System.out.println("Department ID    : " + department.getDeptId());
+        System.out.println("Department Name  : " + department.getDeptName());
+        System.out.println("Location         : " + department.getLocation());
+    }
+}
+
+FILE 5: MainConstructor.java
+Location: src/main/java/constructorinjection/MainConstructor.java
+--------------------------------------------------------------------------------
+package constructorinjection;
+
+import org.springframework.context.support.ClassPathXmlApplicationContext;
+
+public class MainConstructor {
+    public static void main(String[] args) {
+        // Start the Spring IoC container and load the configuration file
+        ClassPathXmlApplicationContext context =
+                new ClassPathXmlApplicationContext("constructorInjection.xml");
+
+        // Get the Employee bean (its Department is already injected)
+        Employee emp = (Employee) context.getBean("employee");
+        emp.display();
+
+        context.close();
+    }
+}
+
+--------------------------------------------------------------------------------
+STEP 3: SYNC MAVEN, RUN & VERIFY OUTPUT (QUESTION A)
+--------------------------------------------------------------------------------
+1. Right-click assignment4spring -> Maven -> Update Project...
+2. Check "Force Update of Snapshots/Releases" -> Click OK.
+3. Open MainConstructor.java -> Press Ctrl+F11 (Run As -> Java Application).
+
+Input: None
+
+Expected Console Output:
+Employee Details
+Employee ID      : 1
+Employee Name    : Vanshi
+Department Details
+Department ID    : 101
+Department Name  : Computer Science
+Location         : Mumbai
+
+
+================================================================================
+QUESTION B: SETTER INJECTION (Book & Library)
+================================================================================
+Problem Statement:
+Write a Spring application to demonstrate Setter Injection using a Has-A
+relationship. Create a Library class (libraryName, location) and a Book class
+(bookId, title, author, library) where the Library object is injected into Book
+through its setter method setLibrary() using XML configuration. Display the Book
+and Library details.
+
+--------------------------------------------------------------------------------
+STEP 1: CREATE THE STANDALONE MAVEN PROJECT IN ECLIPSE
+--------------------------------------------------------------------------------
+1. Switch to Java perspective: Window -> Perspective -> Open Perspective -> Java.
+2. Go to File -> New -> Maven Project.
+3. Check "Create a simple project (skip archetype selection)" -> Click Next.
+4. Enter:
+   - Group Id: com.mca
+   - Artifact Id: assignment4spring
+   - Packaging: jar
+   - Leave Parent Project blank
+5. Click Finish.
+   (If you already created assignment4spring in Question A, you can add the
+    files below inside the same project.)
+
+--------------------------------------------------------------------------------
+STEP 2: CREATE ALL FILES & PASTE THEIR CODE (UNCHANGED FROM YOUR FILES)
+--------------------------------------------------------------------------------
+
+FILE 1: pom.xml
+Location: assignment4spring/pom.xml (use the pom.xml tab at bottom)
+--------------------------------------------------------------------------------
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.mca</groupId>
+  <artifactId>assignment4spring</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-context</artifactId>
+      <version>7.0.0</version>
+    </dependency>
+  </dependencies>
+</project>
+
+FILE 2: setterInjection.xml
+Location: src/main/resources/setterInjection.xml
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+       http://www.springframework.org/schema/beans/spring-beans.xsd">
+
+    <!-- Library bean: values are set using setters -->
+    <bean id="library" class="setterinjection.Library">
+        <property name="libraryName" value="Central Library"/>
+        <property name="location" value="Mumbai"/>
+    </bean>
+
+    <!-- Book bean: Library is injected through the setter setLibrary() -->
+    <bean id="book" class="setterinjection.Book">
+        <property name="bookId" value="1"/>
+        <property name="title" value="Spring in Action"/>
+        <property name="author" value="Craig Walls"/>
+        <property name="library" ref="library"/>
+    </bean>
+
+</beans>
+
+PACKAGE: setterinjection
+Location: src/main/java -> Right-click -> New -> Package -> setterinjection
+--------------------------------------------------------------------------------
+
+FILE 3: Library.java
+Location: src/main/java/setterinjection/Library.java
+--------------------------------------------------------------------------------
+package setterinjection;
+
+public class Library {
+    private String libraryName;
+    private String location;
+
+    public String getLibraryName() {
+        return libraryName;
+    }
+
+    // Setter injection: Spring calls this setter to set the value
+    public void setLibraryName(String libraryName) {
+        this.libraryName = libraryName;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
+    }
+}
+
+FILE 4: Book.java
+Location: src/main/java/setterinjection/Book.java
+--------------------------------------------------------------------------------
+package setterinjection;
+
+public class Book {
+    private int bookId;
+    private String title;
+    private String author;
+    private Library library;   // Has-A relationship
+
+    public void setBookId(int bookId) {
+        this.bookId = bookId;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public void setAuthor(String author) {
+        this.author = author;
+    }
+
+    // Setter injection: Spring passes the Library object here
+    public void setLibrary(Library library) {
+        this.library = library;
+    }
+
+    public void display() {
+        System.out.println("Book Details");
+        System.out.println("Book ID          : " + bookId);
+        System.out.println("Title            : " + title);
+        System.out.println("Author           : " + author);
+        System.out.println("Library Details");
+        System.out.println("Library Name     : " + library.getLibraryName());
+        System.out.println("Location         : " + library.getLocation());
+    }
+}
+
+FILE 5: MainSetter.java
+Location: src/main/java/setterinjection/MainSetter.java
+--------------------------------------------------------------------------------
+package setterinjection;
+
+import org.springframework.context.support.ClassPathXmlApplicationContext;
+
+public class MainSetter {
+    public static void main(String[] args) {
+        // Start the Spring IoC container and load the configuration file
+        ClassPathXmlApplicationContext context =
+                new ClassPathXmlApplicationContext("setterInjection.xml");
+
+        // Get the Book bean (its Library is already injected)
+        Book book = (Book) context.getBean("book");
+        book.display();
+
+        context.close();
+    }
+}
+
+--------------------------------------------------------------------------------
+STEP 3: SYNC MAVEN, RUN & VERIFY OUTPUT (QUESTION B)
+--------------------------------------------------------------------------------
+1. Right-click assignment4spring -> Maven -> Update Project...
+2. Check "Force Update of Snapshots/Releases" -> Click OK.
+3. Open MainSetter.java -> Press Ctrl+F11 (Run As -> Java Application).
+
+Input: None
+
+Expected Console Output:
+Book Details
+Book ID          : 1
+Title            : Spring in Action
+Author           : Craig Walls
+Library Details
+Library Name     : Central Library
+Location         : Mumbai
+
+
+================================================================================
+QUESTION C: SPRING DI WITH JSP (Student & Course on Tomcat 11)
+================================================================================
+Problem Statement:
+Develop a Spring-based JSP web application demonstrating Setter Injection with
+a Has-A relationship. Create a Course class (courseId, courseName, duration,
+fees) and a Student class (studentId, studentName, email, course) where the
+Course bean is injected into Student via setCourse() in applicationContext.xml.
+Retrieve the Student bean in studentDetails.jsp and display both Student and
+Course details in formatted HTML tables.
+
+--------------------------------------------------------------------------------
+STEP 1: CREATE THE MAVEN WEB PROJECT IN ECLIPSE
+--------------------------------------------------------------------------------
+1. Go to File -> New -> Maven Project.
+2. Check "Create a simple project (skip archetype selection)" -> Click Next.
+3. Enter:
+   - Group Id: com.mca
+   - Artifact Id: assignment4springjsp
+   - Packaging: war
+4. Click Finish.
+5. (If src/main/webapp/WEB-INF is missing, right-click the project ->
+   Properties -> Project Facets -> Convert to faceted form -> check
+   Dynamic Web Module 6.0 and Java 17 -> click "Further configuration available"
+   if shown and set Content directory to src/main/webapp -> Apply and Close.)
+
+--------------------------------------------------------------------------------
+STEP 2: CREATE ALL FILES & PASTE THEIR CODE (UNCHANGED FROM YOUR FILES)
+--------------------------------------------------------------------------------
+
+FILE 1: pom.xml
+Location: assignment4springjsp/pom.xml
+
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.mca</groupId>
+  <artifactId>assignment4springjsp</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+  <packaging>war</packaging>
+
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <failOnMissingWebXml>false</failOnMissingWebXml>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-context</artifactId>
+      <version>7.0.0</version>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <version>6.0.0</version>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+</project>
+
+FILE 2: applicationContext.xml
+Location: src/main/resources/applicationContext.xml
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+       http://www.springframework.org/schema/beans/spring-beans.xsd">
+
+    <!-- Course bean: values are set using setters -->
+    <bean id="course" class="courseapp.Course">
+        <property name="courseId" value="101"/>
+        <property name="courseName" value="Master of Computer Applications"/>
+        <property name="duration" value="2 Years"/>
+        <property name="fees" value="150000.0"/>
+    </bean>
+
+    <!-- Student bean: the Course bean is injected through setCourse() -->
+    <bean id="student" class="courseapp.Student">
+        <property name="studentId" value="33"/>
+        <property name="studentName" value="Yug Mhaske"/>
+        <property name="email" value="2026.yug.mhaske@ves.ac.in"/>
+        <property name="course" ref="course"/>
+    </bean>
+
+</beans>
+
+PACKAGE: courseapp
+Location: src/main/java -> Right-click -> New -> Package -> courseapp
+--------------------------------------------------------------------------------
+
+FILE 3: Course.java
+Location: src/main/java/courseapp/Course.java
+--------------------------------------------------------------------------------
+package courseapp;
+
+public class Course {
+    private Integer courseId;
+    private String courseName;
+    private String duration;
+    private Double fees;
+
+    public Integer getCourseId() {
+        return courseId;
+    }
+
+    public void setCourseId(Integer courseId) {
+        this.courseId = courseId;
+    }
+
+    public String getCourseName() {
+        return courseName;
+    }
+
+    public void setCourseName(String courseName) {
+        this.courseName = courseName;
+    }
+
+    public String getDuration() {
+        return duration;
+    }
+
+    public void setDuration(String duration) {
+        this.duration = duration;
+    }
+
+    public Double getFees() {
+        return fees;
+    }
+
+    public void setFees(Double fees) {
+        this.fees = fees;
+    }
+}
+
+FILE 4: Student.java
+Location: src/main/java/courseapp/Student.java
+--------------------------------------------------------------------------------
+package courseapp;
+
+public class Student {
+    private Integer studentId;
+    private String studentName;
+    private String email;
+    private Course course;   // Has-A relationship
+
+    public Integer getStudentId() {
+        return studentId;
+    }
+
+    public void setStudentId(Integer studentId) {
+        this.studentId = studentId;
+    }
+
+    public String getStudentName() {
+        return studentName;
+    }
+
+    public void setStudentName(String studentName) {
+        this.studentName = studentName;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public Course getCourse() {
+        return course;
+    }
+
+    // Setter injection: Spring passes the Course object here
+    public void setCourse(Course course) {
+        this.course = course;
+    }
+}
+
+WEBAPP FILES: src/main/webapp
+--------------------------------------------------------------------------------
+
+FILE 5: web.xml
+Location: src/main/webapp/WEB-INF/web.xml
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+         version="6.0">
+    <display-name>assignment4springjsp</display-name>
+    <welcome-file-list>
+        <welcome-file>studentDetails.jsp</welcome-file>
+    </welcome-file-list>
+</web-app>
+
+FILE 6: studentDetails.jsp
+Location: src/main/webapp/studentDetails.jsp
+--------------------------------------------------------------------------------
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ page import="org.springframework.context.support.ClassPathXmlApplicationContext" %>
+<%@ page import="courseapp.Student, courseapp.Course" %>
+<html>
+<head><title>Student Details</title></head>
+<body>
+<%
+    // Start the Spring container and read the beans configured in applicationContext.xml
+    ClassPathXmlApplicationContext context =
+            new ClassPathXmlApplicationContext("applicationContext.xml");
+
+    Student student = (Student) context.getBean("student");
+    Course course = student.getCourse();
+%>
+<h2>Student Details</h2>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr><th>Student ID</th><td><%= student.getStudentId() %></td></tr>
+  <tr><th>Student Name</th><td><%= student.getStudentName() %></td></tr>
+  <tr><th>Email</th><td><%= student.getEmail() %></td></tr>
+</table>
+
+<h2>Course Details</h2>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr><th>Course ID</th><td><%= course.getCourseId() %></td></tr>
+  <tr><th>Course Name</th><td><%= course.getCourseName() %></td></tr>
+  <tr><th>Duration</th><td><%= course.getDuration() %></td></tr>
+  <tr><th>Fees</th><td>&#8377; <%= String.format("%.2f", course.getFees()) %></td></tr>
+</table>
+<%
+    context.close();
+%>
+</body>
+</html>
+
+--------------------------------------------------------------------------------
+STEP 3: SYNC MAVEN, RUN ON TOMCAT 11 & VERIFY OUTPUT (QUESTION C)
+--------------------------------------------------------------------------------
+1. Right-click assignment4springjsp -> Maven -> Update Project... -> OK.
+2. Right-click assignment4springjsp -> Run As -> Run on Server.
+3. Select Apache Tomcat v11.0 -> Finish.
+4. Browser opens: http://localhost:8080/assignment4springjsp/
+
+Input: None (reads beans directly from applicationContext.xml).
+
+Expected Browser Output:
+Student Details
+  Student ID   | 33
+  Student Name | Yug Mhaske
+  Email        | 2026.yug.mhaske@ves.ac.in
+
+Course Details
+  Course ID    | 101
+  Course Name  | Master of Computer Applications
+  Duration     | 2 Years
+  Fees         | ₹ 150000.00
+================================================================================

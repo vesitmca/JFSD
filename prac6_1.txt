@@ -1,0 +1,776 @@
+================================================================================
+PRACTICAL 6: SPRING AOP (STANDALONE SETUP - BIFURCATED BY QUESTION)
+4 QUESTIONS:
+  - QUESTION 1: Before and After Advice (Deposit, Withdraw, Beneficiary, Verification)
+  - QUESTION 2: Use of Pointcuts (Deposit, Withdraw, Beneficiary, Verification)
+  - QUESTION 3: After-Returning Advice (Multiplier & AdderAfterReturnAspect)
+  - QUESTION 4: After-Throwing Advice (Voter & IllegalVoter)
+================================================================================
+
+================================================================================
+QUESTION 1: BEFORE AND AFTER ADVICE
+================================================================================
+Problem Statement:
+Create three classes: Deposit, Withdraw, and Beneficiary. Implement the methods
+payment() in the Deposit class, drawout() in the Withdraw class, and
+addBeneficiary() in the Beneficiary class. Create an aspect class named
+Verification containing the methods accountLogin() and accountLogout().
+Using Before Advice and After Advice, ensure that accountLogin() executes before
+each of the three business methods and accountLogout() executes after each
+business method.
+
+--------------------------------------------------------------------------------
+STEP 1: CREATE THE STANDALONE MAVEN PROJECT IN ECLIPSE
+--------------------------------------------------------------------------------
+1. Switch to Java perspective: Window -> Perspective -> Open Perspective -> Java.
+2. Go to File -> New -> Maven Project.
+3. Check "Create a simple project (skip archetype selection)" -> Click Next.
+4. Enter:
+  - Group Id: com.mca
+  - Artifact Id: assignment4spring
+  - Packaging: jar
+  - Leave Parent Project blank
+5. Click Finish.
+   (Note: In your uploaded archive, .project has <name>aop</name> and pom.xml
+    has <artifactId>assignment4spring</artifactId>.)
+
+--------------------------------------------------------------------------------
+STEP 2: CREATE ALL FILES & PASTE THEIR CODE (AS IN YOUR UPLOADED FILES)
+--------------------------------------------------------------------------------
+
+FILE 1: pom.xml
+Location: aop/pom.xml (use the pom.xml tab at bottom)
+--------------------------------------------------------------------------------
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.mca</groupId>
+  <artifactId>assignment4spring</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <maven.compiler.parameters>true</maven.compiler.parameters>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-context</artifactId>
+      <version>7.0.0</version>
+    </dependency>
+    <!-- Needed by Spring AOP to understand pointcut expressions such as execution(...) -->
+    <dependency>
+      <groupId>org.aspectj</groupId>
+      <artifactId>aspectjweaver</artifactId>
+      <version>1.9.25</version>
+    </dependency>
+  </dependencies>
+</project>
+
+
+RESOURCES FOLDER: src/main/resources
+Right-click src/main/resources -> New -> File:
+--------------------------------------------------------------------------------
+
+FILE 2: beforeAfter.xml
+Location: src/main/resources/beforeAfter.xml
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:aop="http://www.springframework.org/schema/aop"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+           https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/aop
+           https://www.springframework.org/schema/aop/spring-aop.xsd">
+
+    <!-- Business beans -->
+    <bean id="deposit" class="aopbeforeafter.Deposit"/>
+    <bean id="withdraw" class="aopbeforeafter.Withdraw"/>
+    <bean id="beneficiary" class="aopbeforeafter.Beneficiary"/>
+
+    <!-- Aspect bean -->
+    <bean id="verification" class="aopbeforeafter.Verification"/>
+
+    <aop:config>
+        <aop:aspect id="verificationAspect" ref="verification">
+
+            <!-- Before advice: accountLogin() runs before each business method -->
+            <aop:before method="accountLogin"
+                        pointcut="execution(* aopbeforeafter.Deposit.payment(..))"/>
+            <aop:before method="accountLogin"
+                        pointcut="execution(* aopbeforeafter.Withdraw.drawout(..))"/>
+            <aop:before method="accountLogin"
+                        pointcut="execution(* aopbeforeafter.Beneficiary.addBeneficiary(..))"/>
+
+            <!-- After advice: accountLogout() runs after each business method -->
+            <aop:after method="accountLogout"
+                       pointcut="execution(* aopbeforeafter.Deposit.payment(..))"/>
+            <aop:after method="accountLogout"
+                       pointcut="execution(* aopbeforeafter.Withdraw.drawout(..))"/>
+            <aop:after method="accountLogout"
+                       pointcut="execution(* aopbeforeafter.Beneficiary.addBeneficiary(..))"/>
+
+        </aop:aspect>
+    </aop:config>
+
+</beans>
+
+
+PACKAGE: aopbeforeafter
+Location: src/main/java -> New -> Package -> aopbeforeafter
+--------------------------------------------------------------------------------
+Deposit.java:
+package aopbeforeafter;
+
+public class Deposit {
+    public void payment() {
+        System.out.println("Deposit : payment() executed - amount deposited successfully.");
+    }
+}
+
+Withdraw.java:
+package aopbeforeafter;
+
+public class Withdraw {
+    public void drawout() {
+        System.out.println("Withdraw : drawout() executed - amount withdrawn successfully.");
+    }
+}
+
+Beneficiary.java:
+package aopbeforeafter;
+
+public class Beneficiary {
+    public void addBeneficiary() {
+        System.out.println("Beneficiary : addBeneficiary() executed - new beneficiary added.");
+    }
+}
+
+Verification.java:
+package aopbeforeafter;
+
+public class Verification {
+
+    public void accountLogin() {
+        System.out.println("Verification : accountLogin() - user logged in and verified.");
+    }
+
+    public void accountLogout() {
+        System.out.println("Verification : accountLogout() - user logged out.");
+    }
+}
+
+MainBeforeAfter.java:
+package aopbeforeafter;
+
+import org.springframework.context.support.ClassPathXmlApplicationContext;
+
+public class MainBeforeAfter {
+    public static void main(String[] args) {
+        ClassPathXmlApplicationContext context =
+                new ClassPathXmlApplicationContext("beforeAfter.xml");
+
+        Deposit deposit = (Deposit) context.getBean("deposit");
+        Withdraw withdraw = (Withdraw) context.getBean("withdraw");
+        Beneficiary beneficiary = (Beneficiary) context.getBean("beneficiary");
+
+        System.out.println("---- Calling payment() ----");
+        deposit.payment();
+
+        System.out.println("\n---- Calling drawout() ----");
+        withdraw.drawout();
+
+        System.out.println("\n---- Calling addBeneficiary() ----");
+        beneficiary.addBeneficiary();
+
+        context.close();
+    }
+}
+
+--------------------------------------------------------------------------------
+STEP 3: SYNC MAVEN & RUN (QUESTION 1)
+--------------------------------------------------------------------------------
+1. Right-click project -> Maven -> Update Project...
+2. Check "Force Update of Snapshots/Releases" -> Click OK.
+3. Wait for the bottom-right progress bar to finish.
+4. Run MainBeforeAfter.java with Ctrl+F11 (Java Application):
+  - aopbeforeafter.MainBeforeAfter
+
+--------------------------------------------------------------------------------
+STEP 4: TEST INPUTS & EXPECTED OUTPUTS (QUESTION 1)
+--------------------------------------------------------------------------------
+A. MainBeforeAfter (no input):
+   ---- Calling payment() ----
+   Verification : accountLogin() - user logged in and verified.
+   Deposit : payment() executed - amount deposited successfully.
+   Verification : accountLogout() - user logged out.
+   (same pattern for drawout() and addBeneficiary())
+
+
+================================================================================
+QUESTION 2: USE OF POINTCUTS
+================================================================================
+Problem Statement:
+Create three classes: Deposit, Withdraw, and Beneficiary, with the methods
+payment(), drawout(), and addBeneficiary(), respectively. Create an aspect class
+named Verification containing accountLogin() and accountLogout() methods.
+Using Pointcuts with Before Advice and After Advice, define a pointcut that
+matches all three business methods. Ensure that accountLogin() executes before
+each matched method and accountLogout() executes after its execution.
+
+--------------------------------------------------------------------------------
+STEP 1: CREATE THE STANDALONE MAVEN PROJECT IN ECLIPSE
+--------------------------------------------------------------------------------
+1. Switch to Java perspective: Window -> Perspective -> Open Perspective -> Java.
+2. Go to File -> New -> Maven Project.
+3. Check "Create a simple project (skip archetype selection)" -> Click Next.
+4. Enter:
+  - Group Id: com.mca
+  - Artifact Id: assignment4spring
+  - Packaging: jar
+  - Leave Parent Project blank
+5. Click Finish.
+   (Note: In your uploaded archive, .project has <name>aop</name> and pom.xml
+    has <artifactId>assignment4spring</artifactId>.)
+
+--------------------------------------------------------------------------------
+STEP 2: CREATE ALL FILES & PASTE THEIR CODE (AS IN YOUR UPLOADED FILES)
+--------------------------------------------------------------------------------
+
+FILE 1: pom.xml
+Location: aop/pom.xml (use the pom.xml tab at bottom)
+--------------------------------------------------------------------------------
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.mca</groupId>
+  <artifactId>assignment4spring</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <maven.compiler.parameters>true</maven.compiler.parameters>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-context</artifactId>
+      <version>7.0.0</version>
+    </dependency>
+    <!-- Needed by Spring AOP to understand pointcut expressions such as execution(...) -->
+    <dependency>
+      <groupId>org.aspectj</groupId>
+      <artifactId>aspectjweaver</artifactId>
+      <version>1.9.25</version>
+    </dependency>
+  </dependencies>
+</project>
+
+
+RESOURCES FOLDER: src/main/resources
+Right-click src/main/resources -> New -> File:
+--------------------------------------------------------------------------------
+
+FILE 2: pointcut.xml
+Location: src/main/resources/pointcut.xml
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:aop="http://www.springframework.org/schema/aop"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+           https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/aop
+           https://www.springframework.org/schema/aop/spring-aop.xsd">
+
+    <!-- Business beans -->
+    <bean id="deposit" class="aoppointcut.Deposit"/>
+    <bean id="withdraw" class="aoppointcut.Withdraw"/>
+    <bean id="beneficiary" class="aoppointcut.Beneficiary"/>
+
+    <!-- Aspect bean -->
+    <bean id="verification" class="aoppointcut.Verification"/>
+
+    <aop:config>
+        <!-- One named pointcut that matches all three business methods -->
+        <aop:pointcut id="businessMethods"
+            expression="execution(* aoppointcut.Deposit.payment(..))
+                     or execution(* aoppointcut.Withdraw.drawout(..))
+                     or execution(* aoppointcut.Beneficiary.addBeneficiary(..))"/>
+
+        <aop:aspect id="verificationAspect" ref="verification">
+            <aop:before method="accountLogin" pointcut-ref="businessMethods"/>
+            <aop:after method="accountLogout" pointcut-ref="businessMethods"/>
+        </aop:aspect>
+    </aop:config>
+
+</beans>
+
+
+PACKAGE: aoppointcut
+Location: src/main/java -> New -> Package -> aoppointcut
+--------------------------------------------------------------------------------
+Deposit.java:
+package aoppointcut;
+
+public class Deposit {
+    public void payment() {
+        System.out.println("Deposit : payment() executed - amount deposited successfully.");
+    }
+}
+
+Withdraw.java:
+package aoppointcut;
+
+public class Withdraw {
+    public void drawout() {
+        System.out.println("Withdraw : drawout() executed - amount withdrawn successfully.");
+    }
+}
+
+Beneficiary.java:
+package aoppointcut;
+
+public class Beneficiary {
+    public void addBeneficiary() {
+        System.out.println("Beneficiary : addBeneficiary() executed - new beneficiary added.");
+    }
+}
+
+Verification.java:
+package aoppointcut;
+
+public class Verification {
+
+    public void accountLogin() {
+        System.out.println("Verification : accountLogin() - user logged in and verified.");
+    }
+
+    public void accountLogout() {
+        System.out.println("Verification : accountLogout() - user logged out.");
+    }
+}
+
+MainPointcut.java:
+package aoppointcut;
+
+import org.springframework.context.support.ClassPathXmlApplicationContext;
+
+public class MainPointcut {
+    public static void main(String[] args) {
+        ClassPathXmlApplicationContext context =
+                new ClassPathXmlApplicationContext("pointcut.xml");
+
+        Deposit deposit = (Deposit) context.getBean("deposit");
+        Withdraw withdraw = (Withdraw) context.getBean("withdraw");
+        Beneficiary beneficiary = (Beneficiary) context.getBean("beneficiary");
+
+        System.out.println("---- Calling payment() ----");
+        deposit.payment();
+
+        System.out.println("\n---- Calling drawout() ----");
+        withdraw.drawout();
+
+        System.out.println("\n---- Calling addBeneficiary() ----");
+        beneficiary.addBeneficiary();
+
+        context.close();
+    }
+}
+
+--------------------------------------------------------------------------------
+STEP 3: SYNC MAVEN & RUN (QUESTION 2)
+--------------------------------------------------------------------------------
+1. Right-click project -> Maven -> Update Project...
+2. Check "Force Update of Snapshots/Releases" -> Click OK.
+3. Wait for the bottom-right progress bar to finish.
+4. Run MainPointcut.java with Ctrl+F11 (Java Application):
+  - aoppointcut.MainPointcut
+
+--------------------------------------------------------------------------------
+STEP 4: TEST INPUTS & EXPECTED OUTPUTS (QUESTION 2)
+--------------------------------------------------------------------------------
+B. MainPointcut (no input):
+   ---- Calling payment() ----
+   Verification : accountLogin() - user logged in and verified.
+   Deposit : payment() executed - amount deposited successfully.
+   Verification : accountLogout() - user logged out.
+   (same pattern for drawout() and addBeneficiary())
+
+
+================================================================================
+QUESTION 3: AFTER-RETURNING ADVICE
+================================================================================
+Problem Statement:
+Create a business class named Multiplier containing a method multiply(int a, int b)
+that returns the product of two integers. Create an aspect class named
+AdderAfterReturnAspect.
+Using After-Returning Advice, execute an aspect method after multiply() returns
+successfully and display the returned product.
+
+--------------------------------------------------------------------------------
+STEP 1: CREATE THE STANDALONE MAVEN PROJECT IN ECLIPSE
+--------------------------------------------------------------------------------
+1. Switch to Java perspective: Window -> Perspective -> Open Perspective -> Java.
+2. Go to File -> New -> Maven Project.
+3. Check "Create a simple project (skip archetype selection)" -> Click Next.
+4. Enter:
+  - Group Id: com.mca
+  - Artifact Id: assignment4spring
+  - Packaging: jar
+  - Leave Parent Project blank
+5. Click Finish.
+   (Note: In your uploaded archive, .project has <name>aop</name> and pom.xml
+    has <artifactId>assignment4spring</artifactId>.)
+
+--------------------------------------------------------------------------------
+STEP 2: CREATE ALL FILES & PASTE THEIR CODE (AS IN YOUR UPLOADED FILES)
+--------------------------------------------------------------------------------
+
+FILE 1: pom.xml
+Location: aop/pom.xml (use the pom.xml tab at bottom)
+--------------------------------------------------------------------------------
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.mca</groupId>
+  <artifactId>assignment4spring</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <maven.compiler.parameters>true</maven.compiler.parameters>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-context</artifactId>
+      <version>7.0.0</version>
+    </dependency>
+    <!-- Needed by Spring AOP to understand pointcut expressions such as execution(...) -->
+    <dependency>
+      <groupId>org.aspectj</groupId>
+      <artifactId>aspectjweaver</artifactId>
+      <version>1.9.25</version>
+    </dependency>
+  </dependencies>
+</project>
+
+
+RESOURCES FOLDER: src/main/resources
+Right-click src/main/resources -> New -> File:
+--------------------------------------------------------------------------------
+
+FILE 2: afterReturning.xml
+Location: src/main/resources/afterReturning.xml
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:aop="http://www.springframework.org/schema/aop"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+           https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/aop
+           https://www.springframework.org/schema/aop/spring-aop.xsd">
+
+    <!-- Business bean -->
+    <bean id="multiplier" class="aopafterreturning.Multiplier"/>
+
+    <!-- Aspect bean -->
+    <bean id="adderAfterReturnAspect" class="aopafterreturning.AdderAfterReturnAspect"/>
+
+    <aop:config>
+        <aop:aspect id="afterReturningAspect" ref="adderAfterReturnAspect">
+            <!-- returning="result" passes the returned value to the advice parameter -->
+            <aop:after-returning method="afterReturningAdvice"
+                                 pointcut="execution(* aopafterreturning.Multiplier.multiply(..))"
+                                 returning="result"/>
+        </aop:aspect>
+    </aop:config>
+
+</beans>
+
+
+PACKAGE: aopafterreturning
+Location: src/main/java -> New -> Package -> aopafterreturning
+--------------------------------------------------------------------------------
+Multiplier.java:
+package aopafterreturning;
+
+public class Multiplier {
+    public int multiply(int a, int b) {
+        System.out.println("Multiplier : inside multiply(), a = " + a + ", b = " + b);
+        return a * b;
+    }
+}
+
+AdderAfterReturnAspect.java:
+package aopafterreturning;
+
+public class AdderAfterReturnAspect {
+
+    public void afterReturningAdvice(Object result) {
+        System.out.println("AdderAfterReturnAspect : multiply() returned successfully. Returned product = " + result);
+    }
+}
+
+MainAfterReturning.java:
+package aopafterreturning;
+
+import java.util.Scanner;
+
+import org.springframework.context.support.ClassPathXmlApplicationContext;
+
+public class MainAfterReturning {
+    public static void main(String[] args) {
+        ClassPathXmlApplicationContext context =
+                new ClassPathXmlApplicationContext("afterReturning.xml");
+
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter first number : ");
+        int a = sc.nextInt();
+        System.out.print("Enter second number : ");
+        int b = sc.nextInt();
+
+        Multiplier multiplier = (Multiplier) context.getBean("multiplier");
+        int product = multiplier.multiply(a, b);
+
+        System.out.println("Main : product received = " + product);
+
+        sc.close();
+        context.close();
+    }
+}
+
+--------------------------------------------------------------------------------
+STEP 3: SYNC MAVEN & RUN (QUESTION 3)
+--------------------------------------------------------------------------------
+1. Right-click project -> Maven -> Update Project...
+2. Check "Force Update of Snapshots/Releases" -> Click OK.
+3. Wait for the bottom-right progress bar to finish.
+4. Run MainAfterReturning.java with Ctrl+F11 (Java Application):
+  - aopafterreturning.MainAfterReturning
+
+--------------------------------------------------------------------------------
+STEP 4: TEST INPUTS & EXPECTED OUTPUTS (QUESTION 3)
+--------------------------------------------------------------------------------
+C. MainAfterReturning:
+   Input:  6  (Enter)
+           7  (Enter)
+   Output: Multiplier : inside multiply(), a = 6, b = 7
+           AdderAfterReturnAspect : multiply() returned successfully. Returned product = 42
+           Main : product received = 42
+
+
+================================================================================
+QUESTION 4: AFTER-THROWING ADVICE
+================================================================================
+Problem Statement:
+Create a class named Voter with the attributes name and age. Implement a method
+to verify voter eligibility and throw an exception if the voter's age is less
+than 18. Create an aspect class named IllegalVoter with a method that displays
+an appropriate message when the exception occurs.
+
+--------------------------------------------------------------------------------
+STEP 1: CREATE THE STANDALONE MAVEN PROJECT IN ECLIPSE
+--------------------------------------------------------------------------------
+1. Switch to Java perspective: Window -> Perspective -> Open Perspective -> Java.
+2. Go to File -> New -> Maven Project.
+3. Check "Create a simple project (skip archetype selection)" -> Click Next.
+4. Enter:
+  - Group Id: com.mca
+  - Artifact Id: assignment4spring
+  - Packaging: jar
+  - Leave Parent Project blank
+5. Click Finish.
+   (Note: In your uploaded archive, .project has <name>aop</name> and pom.xml
+    has <artifactId>assignment4spring</artifactId>.)
+
+--------------------------------------------------------------------------------
+STEP 2: CREATE ALL FILES & PASTE THEIR CODE (AS IN YOUR UPLOADED FILES)
+--------------------------------------------------------------------------------
+
+FILE 1: pom.xml
+Location: aop/pom.xml (use the pom.xml tab at bottom)
+--------------------------------------------------------------------------------
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.mca</groupId>
+  <artifactId>assignment4spring</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <maven.compiler.parameters>true</maven.compiler.parameters>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-context</artifactId>
+      <version>7.0.0</version>
+    </dependency>
+    <!-- Needed by Spring AOP to understand pointcut expressions such as execution(...) -->
+    <dependency>
+      <groupId>org.aspectj</groupId>
+      <artifactId>aspectjweaver</artifactId>
+      <version>1.9.25</version>
+    </dependency>
+  </dependencies>
+</project>
+
+
+RESOURCES FOLDER: src/main/resources
+Right-click src/main/resources -> New -> File:
+--------------------------------------------------------------------------------
+
+FILE 2: afterThrowing.xml
+Location: src/main/resources/afterThrowing.xml
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:aop="http://www.springframework.org/schema/aop"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+           https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/aop
+           https://www.springframework.org/schema/aop/spring-aop.xsd">
+
+    <!-- Business bean -->
+    <bean id="voter" class="aopafterthrowing.Voter"/>
+
+    <!-- Aspect bean -->
+    <bean id="illegalVoter" class="aopafterthrowing.IllegalVoter"/>
+
+    <aop:config>
+        <aop:aspect id="afterThrowingAspect" ref="illegalVoter">
+            <!-- throwing="ex" passes the thrown exception to the advice parameter -->
+            <aop:after-throwing method="voterException"
+                                pointcut="execution(* aopafterthrowing.Voter.checkEligibility(..))"
+                                throwing="ex"/>
+        </aop:aspect>
+    </aop:config>
+
+</beans>
+
+
+PACKAGE: aopafterthrowing
+Location: src/main/java -> New -> Package -> aopafterthrowing
+--------------------------------------------------------------------------------
+Voter.java:
+package aopafterthrowing;
+
+public class Voter {
+    private String name;
+    private int age;
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public int getAge() {
+        return age;
+    }
+
+    public void setAge(int age) {
+        this.age = age;
+    }
+
+    public void checkEligibility() {
+        System.out.println("Voter : verifying eligibility of " + name + " (age " + age + ")...");
+        if (age < 18) {
+            throw new IllegalArgumentException("Voter is not eligible: age is less than 18");
+        }
+        System.out.println("Voter : " + name + " is eligible to vote.");
+    }
+}
+
+IllegalVoter.java:
+package aopafterthrowing;
+
+public class IllegalVoter {
+
+    public void voterException(Exception ex) {
+        System.out.println("IllegalVoter Aspect : the voter cannot vote. Reason -> " + ex.getMessage());
+    }
+}
+
+MainAfterThrowing.java:
+package aopafterthrowing;
+
+import java.util.Scanner;
+
+import org.springframework.context.support.ClassPathXmlApplicationContext;
+
+public class MainAfterThrowing {
+    public static void main(String[] args) {
+        ClassPathXmlApplicationContext context =
+                new ClassPathXmlApplicationContext("afterThrowing.xml");
+
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter voter name : ");
+        String name = sc.nextLine();
+        System.out.print("Enter voter age : ");
+        int age = sc.nextInt();
+
+        Voter voter = (Voter) context.getBean("voter");
+        voter.setName(name);
+        voter.setAge(age);
+
+        try {
+            voter.checkEligibility();
+        } catch (IllegalArgumentException e) {
+            System.out.println("Main : exception received - " + e.getMessage());
+        }
+
+        sc.close();
+        context.close();
+    }
+}
+
+--------------------------------------------------------------------------------
+STEP 3: SYNC MAVEN & RUN (QUESTION 4)
+--------------------------------------------------------------------------------
+1. Right-click project -> Maven -> Update Project...
+2. Check "Force Update of Snapshots/Releases" -> Click OK.
+3. Wait for the bottom-right progress bar to finish.
+4. Run MainAfterThrowing.java with Ctrl+F11 (Java Application):
+  - aopafterthrowing.MainAfterThrowing
+
+--------------------------------------------------------------------------------
+STEP 4: TEST INPUTS & EXPECTED OUTPUTS (QUESTION 4)
+--------------------------------------------------------------------------------
+D. MainAfterThrowing (Run 1 - eligible):
+   Input:  Yug  (Enter)
+           21   (Enter)
+   Output: Voter : verifying eligibility of Yug (age 21)...
+           Voter : Yug is eligible to vote.
+
+   MainAfterThrowing (Run 2 - not eligible):
+   Input:  Niraj  (Enter)
+           17     (Enter)
+   Output: Voter : verifying eligibility of Niraj (age 17)...
+           IllegalVoter Aspect : the voter cannot vote. Reason -> Voter is not eligible: age is less than 18
+           Main : exception received - Voter is not eligible: age is less than 18
+================================================================================
