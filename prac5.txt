@@ -1,0 +1,732 @@
+================================================================================
+PRACTICAL 5: COOKIES USING SPRING MVC (STANDALONE SETUP - BIFURCATED BY QUESTION)
+2 QUESTIONS:
+  - QUESTION 1: User Preference Management Using Cookies (PreferenceController & preferences.jsp)
+  - QUESTION 2: User Visit Tracking Using Cookies (VisitController & visit.jsp)
+================================================================================
+
+================================================================================
+QUESTION 1: USER PREFERENCE MANAGEMENT USING COOKIES
+================================================================================
+Problem Statement:
+Q1. User Preference Management Using Cookies (BL4 - Analyze)
+Develop a Java web application using the Spring Framework to analyze how cookies
+maintain user preferences across multiple visits.
+Requirements:
+Create a form to accept the user's name and preferred language. Store the entered
+details in cookies and retrieve them when the user revisits the application.
+Analyze the application's behavior when cookies are unavailable or have expired.
+Provide an option to delete cookies and verify whether the stored preferences
+are removed successfully.
+
+--------------------------------------------------------------------------------
+STEP 1: CREATE THE MAVEN WEB PROJECT IN ECLIPSE
+--------------------------------------------------------------------------------
+1. Switch to Java / Java EE perspective.
+2. Go to File -> New -> Maven Project.
+3. Check "Create a simple project (skip archetype selection)" -> Click Next.
+4. Enter:
+   - Group Id: com.mca
+   - Artifact Id: cookiesspring
+   - Packaging: war
+   - Leave Parent Project blank
+5. Click Finish.
+6. Ensure Dynamic Web Module 6.0 / 6.1 and Java 17 facets are enabled if
+   src/main/webapp/WEB-INF is not generated automatically.
+
+--------------------------------------------------------------------------------
+STEP 2: CREATE ALL FILES & PASTE THEIR CODE (UNCHANGED FROM YOUR FILES)
+--------------------------------------------------------------------------------
+
+FILE 1: pom.xml
+Location: cookiesspring/pom.xml
+--------------------------------------------------------------------------------
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.mca</groupId>
+  <artifactId>cookiesspring</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+  <packaging>war</packaging>
+
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <failOnMissingWebXml>false</failOnMissingWebXml>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-webmvc</artifactId>
+      <version>7.0.0</version>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <version>6.1.0</version>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+</project>
+
+
+FILE 2: web.xml
+Location: src/main/webapp/WEB-INF/web.xml
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_1.xsd"
+         version="6.1">
+    <display-name>cookiesspring</display-name>
+
+    <!-- Front controller of Spring MVC -->
+    <servlet>
+        <servlet-name>spring</servlet-name>
+        <servlet-class>org.springframework.web.servlet.DispatcherServlet</servlet-class>
+        <init-param>
+            <param-name>contextConfigLocation</param-name>
+            <param-value>/WEB-INF/spring-servlet.xml</param-value>
+        </init-param>
+        <load-on-startup>1</load-on-startup>
+    </servlet>
+
+    <servlet-mapping>
+        <servlet-name>spring</servlet-name>
+        <url-pattern>/</url-pattern>
+    </servlet-mapping>
+</web-app>
+
+
+FILE 3: spring-servlet.xml (Configured directly for Question 1 only)
+Location: src/main/webapp/WEB-INF/spring-servlet.xml
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:mvc="http://www.springframework.org/schema/mvc"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+           https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/context
+           https://www.springframework.org/schema/context/spring-context.xsd
+           http://www.springframework.org/schema/mvc
+           https://www.springframework.org/schema/mvc/spring-mvc.xsd">
+
+    <!-- Find the controller classes in this package -->
+    <context:component-scan base-package="cookieapp"/>
+
+    <!-- Enable @Controller, @GetMapping, @PostMapping, @CookieValue etc. -->
+    <mvc:annotation-driven/>
+
+    <!-- Redirect "/" directly to /preferences (no combined home.jsp menu) -->
+    <mvc:redirect-view-controller path="/" redirect-url="/preferences"/>
+
+    <!-- Maps a returned view name such as "preferences" to /WEB-INF/views/preferences.jsp -->
+    <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
+        <property name="prefix" value="/WEB-INF/views/"/>
+        <property name="suffix" value=".jsp"/>
+    </bean>
+
+</beans>
+
+
+PACKAGE: cookieapp
+Location: src/main/java -> Right-click -> New -> Package -> cookieapp
+--------------------------------------------------------------------------------
+
+FILE 4: PreferenceController.java
+Location: src/main/java/cookieapp/PreferenceController.java
+--------------------------------------------------------------------------------
+package cookieapp;
+
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.util.HtmlUtils;
+
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+@Controller
+public class PreferenceController {
+
+    private static final String NAME_COOKIE = "pref_name";
+    private static final String LANG_COOKIE = "pref_language";
+
+    // Shows the form and the saved preferences (read from the cookies)
+    @GetMapping("/preferences")
+    public String showPreferences(
+            @CookieValue(value = NAME_COOKIE, required = false) String nameCookie,
+            @CookieValue(value = LANG_COOKIE, required = false) String langCookie,
+            @RequestParam(value = "saved", required = false) String saved,
+            @RequestParam(value = "deleted", required = false) String deleted,
+            HttpServletRequest request, Model model) {
+
+        boolean hasPrefs = (nameCookie != null && langCookie != null);
+        String name = "";
+        String language = "";
+        if (hasPrefs) {
+            name = HtmlUtils.htmlEscape(URLDecoder.decode(nameCookie, StandardCharsets.UTF_8));
+            language = HtmlUtils.htmlEscape(URLDecoder.decode(langCookie, StandardCharsets.UTF_8));
+        }
+
+        // Analysis of the situation seen by the server
+        String status;
+        if ("true".equals(deleted)) {
+            if (hasPrefs) {
+                status = "Verification FAILED: the preference cookies are still being sent by the browser.";
+            } else {
+                status = "Verification successful: no preference cookies were received, so the stored preferences were removed.";
+            }
+        } else if (hasPrefs) {
+            status = ("true".equals(saved) ? "Preferences saved successfully. " : "")
+                    + "Welcome back, <b>" + name + "</b>! Your preferred language is <b>" + language
+                    + "</b>. These values were read from cookies.";
+        } else if ("true".equals(saved)) {
+            status = "The preferences were saved, but the browser did not send the cookies back. "
+                    + "Cookies are probably disabled or blocked in the browser.";
+        } else {
+            status = "No saved preferences found. This is the first visit, or the cookies were deleted, "
+                    + "have expired, or cookies are disabled in the browser.";
+        }
+
+        // List of every cookie that the browser sent with this request
+        List<String> cookieRows = new ArrayList<String>();
+        Cookie[] received = request.getCookies();
+        if (received != null) {
+            for (Cookie c : received) {
+                cookieRows.add(HtmlUtils.htmlEscape(c.getName() + " = " + c.getValue()));
+            }
+        }
+
+        model.addAttribute("status", status);
+        model.addAttribute("name", name);
+        model.addAttribute("language", language);
+        model.addAttribute("hasPrefs", hasPrefs);
+        model.addAttribute("cookieRows", cookieRows);
+        return "preferences";
+    }
+
+    // Stores the entered details in cookies
+    @PostMapping("/preferences/save")
+    public String savePreferences(
+            @RequestParam("name") String name,
+            @RequestParam("language") String language,
+            @RequestParam("lifetime") int lifetime,
+            HttpServletRequest request, HttpServletResponse response) {
+
+        // Values are URL-encoded because a cookie value cannot contain spaces or special characters
+        Cookie nameCookie = new Cookie(NAME_COOKIE, URLEncoder.encode(name, StandardCharsets.UTF_8));
+        Cookie langCookie = new Cookie(LANG_COOKIE, URLEncoder.encode(language, StandardCharsets.UTF_8));
+
+        Cookie[] cookies = { nameCookie, langCookie };
+        for (Cookie c : cookies) {
+            c.setMaxAge(lifetime);      // positive = persistent (seconds), -1 = session cookie
+            c.setPath(request.getContextPath() + "/");
+            c.setHttpOnly(true);
+            response.addCookie(c);
+        }
+
+        // Post/Redirect/Get: the next request shows whether the browser returned the cookies
+        return "redirect:/preferences?saved=true";
+    }
+
+    // Deletes the cookies (maximum age 0) and verifies the result on the next request
+    @GetMapping("/preferences/delete")
+    public String deletePreferences(HttpServletRequest request, HttpServletResponse response) {
+        String[] names = { NAME_COOKIE, LANG_COOKIE };
+        for (String n : names) {
+            Cookie c = new Cookie(n, "");
+            c.setMaxAge(0);
+            c.setPath(request.getContextPath() + "/");
+            response.addCookie(c);
+        }
+        return "redirect:/preferences?deleted=true";
+    }
+}
+
+
+FILE 5: preferences.jsp
+Location: src/main/webapp/WEB-INF/views/preferences.jsp
+--------------------------------------------------------------------------------
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" session="false" %>
+<%@ page import="java.util.List" %>
+<html>
+<head><title>User Preferences</title></head>
+<body>
+<h2>User Preference Management Using Cookies</h2>
+
+<p>${status}</p>
+
+<h3>Enter your preferences</h3>
+<form action="${pageContext.request.contextPath}/preferences/save" method="post">
+  Name: <input type="text" name="name" value="${name}" required><br><br>
+
+  Preferred Language:
+  <select name="language">
+    <option value="English" ${language == 'English' ? 'selected' : ''}>English</option>
+    <option value="Hindi" ${language == 'Hindi' ? 'selected' : ''}>Hindi</option>
+    <option value="Marathi" ${language == 'Marathi' ? 'selected' : ''}>Marathi</option>
+    <option value="Gujarati" ${language == 'Gujarati' ? 'selected' : ''}>Gujarati</option>
+    <option value="French" ${language == 'French' ? 'selected' : ''}>French</option>
+  </select><br><br>
+
+  Cookie lifetime:
+  <select name="lifetime">
+    <option value="30">30 seconds (to test expiry)</option>
+    <option value="3600">1 hour</option>
+    <option value="604800" selected>7 days</option>
+    <option value="-1">Until the browser is closed (session cookie)</option>
+  </select><br><br>
+
+  <input type="submit" value="Save Preferences">
+</form>
+
+<p>
+  <a href="${pageContext.request.contextPath}/preferences">Revisit (reload) this page</a> |
+  <a href="${pageContext.request.contextPath}/preferences/delete">Delete cookies and verify</a> |
+  <a href="${pageContext.request.contextPath}/">Home</a>
+</p>
+
+<h3>Cookies received by the server in this request</h3>
+<table border="1" cellpadding="6" cellspacing="0">
+<%
+    List<String> rows = (List<String>) request.getAttribute("cookieRows");
+    if (rows == null || rows.isEmpty()) {
+%>
+  <tr><td>No cookies were received.</td></tr>
+<%
+    } else {
+        for (String r : rows) {
+%>
+  <tr><td><%= r %></td></tr>
+<%
+        }
+    }
+%>
+</table>
+</body>
+</html>
+
+--------------------------------------------------------------------------------
+STEP 3: SYNC MAVEN & RUN ON TOMCAT 11 (QUESTION 1)
+--------------------------------------------------------------------------------
+1. Right-click cookiesspring -> Maven -> Update Project...
+2. Check "Force Update of Snapshots/Releases" -> Click OK.
+3. Right-click cookiesspring -> Run As -> Run on Server -> Apache Tomcat v11.0 -> Finish.
+4. Open URL: http://localhost:8080/cookiesspring/preferences
+
+--------------------------------------------------------------------------------
+STEP 4: TEST INPUTS & EXPECTED OUTPUTS (QUESTION 1)
+--------------------------------------------------------------------------------
+1. First visit (no input):
+   Status: "No saved preferences found. This is the first visit, or the cookies
+            were deleted, have expired, or cookies are disabled in the browser."
+   Cookies table: "No cookies were received."
+
+2. Save preferences:
+   Input:
+     - Name: Yug
+     - Preferred Language: Marathi (or English)
+     - Cookie lifetime: 7 days (or 30 seconds to test expiry)
+   Click "Save Preferences".
+   Output:
+     Status: "Preferences saved successfully. Welcome back, Yug! Your preferred
+              language is Marathi. These values were read from cookies."
+     Cookies table:
+       pref_name = Yug
+       pref_language = Marathi
+
+3. Revisit (reload):
+   Click "Revisit (reload) this page".
+   Output:
+     Status: "Welcome back, Yug! Your preferred language is Marathi. These values
+              were read from cookies."
+
+4. Delete cookies and verify:
+   Click "Delete cookies and verify".
+   Output:
+     Status: "Verification successful: no preference cookies were received, so
+              the stored preferences were removed."
+     Cookies table: "No cookies were received."
+
+5. Expiry test (optional):
+   Save with Cookie lifetime = "30 seconds (to test expiry)". Wait > 30 seconds,
+   then click "Revisit (reload) this page".
+   Output: Status reverts to "No saved preferences found..."
+
+
+================================================================================
+QUESTION 2: USER VISIT TRACKING USING COOKIES
+================================================================================
+Problem Statement:
+Q2. User Visit Tracking Using Cookies (BL4 - Analyze)
+Develop a Java web application using the Spring Framework to track and analyze
+user visits using cookies.
+Requirements:
+Identify whether the user is visiting the application for the first time or
+returning. Store the last visit date and time in a cookie. Retrieve and display
+the previous visit details, then update the cookie with the current visit date
+and time. Analyze the behavior of the application when cookies are disabled,
+deleted, or expired.
+
+--------------------------------------------------------------------------------
+STEP 1: CREATE THE MAVEN WEB PROJECT IN ECLIPSE
+--------------------------------------------------------------------------------
+1. Switch to Java / Java EE perspective.
+2. Go to File -> New -> Maven Project.
+3. Check "Create a simple project (skip archetype selection)" -> Click Next.
+4. Enter:
+   - Group Id: com.mca
+   - Artifact Id: cookiesspring
+   - Packaging: war
+   - Leave Parent Project blank
+5. Click Finish.
+6. Ensure Dynamic Web Module 6.0 / 6.1 and Java 17 facets are enabled if
+   src/main/webapp/WEB-INF is not generated automatically.
+
+--------------------------------------------------------------------------------
+STEP 2: CREATE ALL FILES & PASTE THEIR CODE (UNCHANGED FROM YOUR FILES)
+--------------------------------------------------------------------------------
+
+FILE 1: pom.xml
+Location: cookiesspring/pom.xml
+--------------------------------------------------------------------------------
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.mca</groupId>
+  <artifactId>cookiesspring</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+  <packaging>war</packaging>
+
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <failOnMissingWebXml>false</failOnMissingWebXml>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-webmvc</artifactId>
+      <version>7.0.0</version>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <version>6.1.0</version>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+</project>
+
+
+FILE 2: web.xml
+Location: src/main/webapp/WEB-INF/web.xml
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_1.xsd"
+         version="6.1">
+    <display-name>cookiesspring</display-name>
+
+    <!-- Front controller of Spring MVC -->
+    <servlet>
+        <servlet-name>spring</servlet-name>
+        <servlet-class>org.springframework.web.servlet.DispatcherServlet</servlet-class>
+        <init-param>
+            <param-name>contextConfigLocation</param-name>
+            <param-value>/WEB-INF/spring-servlet.xml</param-value>
+        </init-param>
+        <load-on-startup>1</load-on-startup>
+    </servlet>
+
+    <servlet-mapping>
+        <servlet-name>spring</servlet-name>
+        <url-pattern>/</url-pattern>
+    </servlet-mapping>
+</web-app>
+
+
+FILE 3: spring-servlet.xml (Configured directly for Question 2 only)
+Location: src/main/webapp/WEB-INF/spring-servlet.xml
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:mvc="http://www.springframework.org/schema/mvc"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+           https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/context
+           https://www.springframework.org/schema/context/spring-context.xsd
+           http://www.springframework.org/schema/mvc
+           https://www.springframework.org/schema/mvc/spring-mvc.xsd">
+
+    <!-- Find the controller classes in this package -->
+    <context:component-scan base-package="cookieapp"/>
+
+    <!-- Enable @Controller, @GetMapping, @PostMapping, @CookieValue etc. -->
+    <mvc:annotation-driven/>
+
+    <!-- Redirect "/" directly to /visit (no combined home.jsp menu) -->
+    <mvc:redirect-view-controller path="/" redirect-url="/visit"/>
+
+    <!-- Maps a returned view name such as "visit" to /WEB-INF/views/visit.jsp -->
+    <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
+        <property name="prefix" value="/WEB-INF/views/"/>
+        <property name="suffix" value=".jsp"/>
+    </bean>
+
+</beans>
+
+
+PACKAGE: cookieapp
+Location: src/main/java -> Right-click -> New -> Package -> cookieapp
+--------------------------------------------------------------------------------
+
+FILE 4: VisitController.java
+Location: src/main/java/cookieapp/VisitController.java
+--------------------------------------------------------------------------------
+package cookieapp;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.util.HtmlUtils;
+
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+@Controller
+public class VisitController {
+
+    private static final String LAST_COOKIE = "lastVisit";
+    private static final String COUNT_COOKIE = "visitCount";
+
+    @GetMapping("/visit")
+    public String visit(
+            @CookieValue(value = LAST_COOKIE, required = false) String lastVisit,
+            @CookieValue(value = COUNT_COOKIE, required = false) String visitCount,
+            @RequestParam(value = "life", defaultValue = "604800") int life,
+            @RequestParam(value = "reset", required = false) String reset,
+            HttpServletRequest request, HttpServletResponse response, Model model) {
+
+        // Cookies that the browser sent with this request (before they are updated)
+        List<String> cookieRows = new ArrayList<String>();
+        Cookie[] received = request.getCookies();
+        if (received != null) {
+            for (Cookie c : received) {
+                cookieRows.add(HtmlUtils.htmlEscape(c.getName() + " = " + c.getValue()));
+            }
+        }
+
+        // Read the previous visit time (stored as milliseconds) and the visit counter
+        Long previous = null;
+        if (lastVisit != null) {
+            try {
+                previous = Long.valueOf(lastVisit);
+            } catch (NumberFormatException e) {
+                previous = null;
+            }
+        }
+        int count = 0;
+        if (visitCount != null) {
+            try {
+                count = Integer.parseInt(visitCount);
+            } catch (NumberFormatException e) {
+                count = 0;
+            }
+        }
+
+        SimpleDateFormat format = new SimpleDateFormat("dd-MM-yyyy hh:mm:ss a");
+        long now = System.currentTimeMillis();
+
+        String visitType;
+        String message;
+        String previousVisit;
+        String analysis;
+        if (previous == null) {
+            visitType = "First visit";
+            if ("true".equals(reset)) {
+                message = "The cookies were deleted. Verification: no lastVisit cookie was received, "
+                        + "so this request is treated as a first visit.";
+            } else {
+                message = "Welcome! This appears to be your first visit.";
+            }
+            previousVisit = "Not available";
+            analysis = "No lastVisit cookie was received with this request, so the server treats the user "
+                    + "as a first-time visitor. The same result is obtained when the cookie has been deleted, "
+                    + "when it has expired, or when cookies are disabled in the browser, because in every "
+                    + "case the browser sends no cookie and the server cannot tell these situations apart.";
+        } else {
+            visitType = "Returning visitor";
+            message = "Welcome back! Your previous visit was on " + format.format(new Date(previous)) + ".";
+            previousVisit = format.format(new Date(previous));
+            analysis = "A lastVisit cookie was received, so the user is recognised as a returning visitor. "
+                    + "The previous visit time was read from the cookie, and the cookie is now updated "
+                    + "with the current date and time.";
+        }
+
+        count = count + 1;
+
+        // Update the cookies with the current visit details
+        Cookie lastCookie = new Cookie(LAST_COOKIE, String.valueOf(now));
+        Cookie countCookie = new Cookie(COUNT_COOKIE, String.valueOf(count));
+        Cookie[] updated = { lastCookie, countCookie };
+        for (Cookie c : updated) {
+            c.setMaxAge(life);          // positive = persistent (seconds), -1 = session cookie
+            c.setPath(request.getContextPath() + "/");
+            c.setHttpOnly(true);
+            response.addCookie(c);
+        }
+
+        String lifeText = (life < 0)
+                ? "Session cookie (removed when the browser is closed)"
+                : life + " seconds";
+
+        model.addAttribute("visitType", visitType);
+        model.addAttribute("message", message);
+        model.addAttribute("previousVisit", previousVisit);
+        model.addAttribute("currentVisit", format.format(new Date(now)));
+        model.addAttribute("visitNumber", count);
+        model.addAttribute("lifeText", lifeText);
+        model.addAttribute("analysis", analysis);
+        model.addAttribute("cookieRows", cookieRows);
+        return "visit";
+    }
+
+    // Deletes both cookies, then shows the visit page so that the deletion can be verified
+    @GetMapping("/visit/reset")
+    public String reset(HttpServletRequest request, HttpServletResponse response) {
+        String[] names = { LAST_COOKIE, COUNT_COOKIE };
+        for (String n : names) {
+            Cookie c = new Cookie(n, "");
+            c.setMaxAge(0);
+            c.setPath(request.getContextPath() + "/");
+            response.addCookie(c);
+        }
+        return "redirect:/visit?reset=true";
+    }
+}
+
+
+FILE 5: visit.jsp
+Location: src/main/webapp/WEB-INF/views/visit.jsp
+--------------------------------------------------------------------------------
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" session="false" %>
+<%@ page import="java.util.List" %>
+<html>
+<head><title>Visit Tracking</title></head>
+<body>
+<h2>User Visit Tracking Using Cookies</h2>
+
+<p><b>${message}</b></p>
+
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr><th>Visitor status</th><td>${visitType}</td></tr>
+  <tr><th>Previous visit</th><td>${previousVisit}</td></tr>
+  <tr><th>Current visit (stored now)</th><td>${currentVisit}</td></tr>
+  <tr><th>Visit number</th><td>${visitNumber}</td></tr>
+  <tr><th>Cookie lifetime</th><td>${lifeText}</td></tr>
+</table>
+
+<h3>Analysis</h3>
+<p>${analysis}</p>
+
+<p>
+  <a href="${pageContext.request.contextPath}/visit">Visit again</a> |
+  <a href="${pageContext.request.contextPath}/visit?life=30">Visit with a 30-second cookie (test expiry)</a> |
+  <a href="${pageContext.request.contextPath}/visit?life=-1">Visit with a session cookie</a> |
+  <a href="${pageContext.request.contextPath}/visit/reset">Delete cookies and verify</a> |
+  <a href="${pageContext.request.contextPath}/">Home</a>
+</p>
+
+<h3>Cookies received by the server in this request (before the update)</h3>
+<table border="1" cellpadding="6" cellspacing="0">
+<%
+    List<String> rows = (List<String>) request.getAttribute("cookieRows");
+    if (rows == null || rows.isEmpty()) {
+%>
+  <tr><td>No cookies were received.</td></tr>
+<%
+    } else {
+        for (String r : rows) {
+%>
+  <tr><td><%= r %></td></tr>
+<%
+        }
+    }
+%>
+</table>
+</body>
+</html>
+
+--------------------------------------------------------------------------------
+STEP 3: SYNC MAVEN & RUN ON TOMCAT 11 (QUESTION 2)
+--------------------------------------------------------------------------------
+1. Right-click cookiesspring -> Maven -> Update Project...
+2. Check "Force Update of Snapshots/Releases" -> Click OK.
+3. Right-click cookiesspring -> Run As -> Run on Server -> Apache Tomcat v11.0 -> Finish.
+4. Open URL: http://localhost:8080/cookiesspring/visit
+
+--------------------------------------------------------------------------------
+STEP 4: TEST INPUTS & EXPECTED OUTPUTS (QUESTION 2)
+--------------------------------------------------------------------------------
+1. First visit (no input):
+   Message: "Welcome! This appears to be your first visit."
+   Visitor status: First visit
+   Previous visit: Not available
+   Visit number: 1
+   Cookie lifetime: 604800 seconds
+   Cookies table: "No cookies were received."
+
+2. Returning visit:
+   Click "Visit again".
+   Output:
+     Message: "Welcome back! Your previous visit was on <dd-MM-yyyy hh:mm:ss a>."
+     Visitor status: Returning visitor
+     Previous visit: <timestamp from step 1>
+     Current visit (stored now): <new timestamp>
+     Visit number: 2
+     Cookies table: lastVisit = <millis>, visitCount = 1
+
+3. Test expiry:
+   Click "Visit with a 30-second cookie (test expiry)". Wait > 30 seconds, then
+   click "Visit again".
+   Output: Treated as "First visit" again (visit number resets to 1).
+
+4. Delete cookies and verify:
+   Click "Delete cookies and verify".
+   Output:
+     Message: "The cookies were deleted. Verification: no lastVisit cookie was
+               received, so this request is treated as a first visit."
+     Visitor status: First visit
+     Cookies table: "No cookies were received."
+================================================================================
